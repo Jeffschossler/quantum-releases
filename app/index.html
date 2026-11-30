@@ -73,6 +73,14 @@ nav b{flex:1;text-align:center;padding:9px 0 8px;font-size:12px;color:var(--sub)
 #cfg>div{background:var(--card);border-top:1px solid var(--borda);border-radius:18px 18px 0 0;width:100%;max-width:720px;margin:0 auto;max-height:92vh;display:flex;flex-direction:column}
 #cfgCab{padding:14px 16px 6px}#cfgCab h3{margin:0;font-size:17px}#cfgCab .sub{color:var(--sub);font-size:12.5px}
 #cfgCorpo{overflow:auto;padding:0 16px 10px;flex:1}
+#ntf{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;z-index:9}#ntf.on{display:flex}
+#ntf>div{background:var(--card);border-top:1px solid var(--borda);border-radius:18px 18px 0 0;width:100%;max-width:720px;margin:0 auto;max-height:92vh;display:flex;flex-direction:column}
+#ntf h3{margin:0;font-size:17px;padding:14px 16px 4px}#ntfCorpo{overflow:auto;padding:4px 16px 10px;flex:1;font-size:14px;line-height:1.5}
+#ntfCorpo .ntf-st{padding:10px 12px;border-radius:10px;background:#0f172a;border:1px solid var(--borda);margin:6px 0 10px}#ntfCorpo .ntf-st.ok{border-color:#16a34a;color:#86efac}
+#ntfCorpo label{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #1e293b}#ntfCorpo label input{width:20px;height:20px;flex:none}
+#ntfCorpo .ntf-bts{display:flex;flex-direction:column;gap:8px;margin-top:12px}#ntfCorpo .ntf-bts button{padding:12px;font-size:15px}
+#ntfCorpo .sub{color:var(--sub);font-size:12.5px}#ntfRod{display:flex;padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--borda)}#ntfRod button{flex:1;padding:12px;font-size:15px}
+#ntfBt{background:none;border:0;font-size:19px;padding:0 0 0 6px;flex:none;width:auto;position:relative}#ntfBt.on::after{content:'';position:absolute;right:-2px;top:0;width:8px;height:8px;border-radius:50%;background:#22c55e}
 #cfgRod{display:flex;gap:10px;padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--borda)}#cfgRod button{flex:1;padding:12px;font-size:15px}
 .cf-sec{border:1px solid var(--borda);border-radius:12px;padding:10px 12px;margin:10px 0;background:#0d1526}.cf-sec h4{margin:0 0 8px;font-size:12px;color:var(--sub);text-transform:uppercase;letter-spacing:.04em}
 .cf-l{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:13.5px;border-bottom:1px solid #16223a}.cf-l:last-child{border:0}.cf-l span{color:var(--sub)}.cf-l b{text-align:right}
@@ -90,7 +98,7 @@ body:has(#sa.on) #toast,body:has(#cfg.on) #toast{bottom:auto;top:calc(64px + env
 </style>
 </head>
 <body>
-<header><b>Quantum <i>Celular</i></b><span id="st"><i></i><span>conectando…</span></span></header>
+<header><b>Quantum <i>Celular</i></b><span id="st"><i></i><span>conectando…</span></span><button id="ntfBt" aria-label="Notificações" title="Notificações">🔔</button></header>
 <main>
  <div id="semCodigo" class="inicio" style="display:none">
   <div style="font-size:52px">📱</div><h2>Conecte este celular</h2>
@@ -122,6 +130,7 @@ body:has(#sa.on) #toast,body:has(#cfg.on) #toast{bottom:auto;top:calc(64px + env
 <div id="gr"><header><button id="grVolta" aria-label="Voltar">‹</button><div id="grTit"><b></b><span></span></div><span id="grAt" style="margin-left:auto;font-size:12px;color:var(--sub)"></span></header>
  <div id="grSt"></div><div id="grArea"><canvas id="grCv"></canvas><div id="grBts"><button id="grAj" title="Ajustar o gráfico na tela">⟲ Ajustar</button><button id="grFim" title="Ir para o candle atual">≫</button><button id="grPain" title="Mostrar/esconder as operações">▾</button><button id="grSa" title="Mexer no stop e no alvo da operação aberta" style="display:none">🎯 Stop e alvo</button></div></div><div id="grInfo"></div></div>
 <div id="sa"><div id="saCorpo"></div></div>
+<div id="ntf"><div><h3>🔔 Notificações neste celular</h3><div id="ntfCorpo"></div><div id="ntfRod"><button class="cf-cancel" id="ntfFecha">Fechar</button></div></div></div>
 <div id="cfg"><div><div id="cfgCab"></div><div id="cfgCorpo"></div><div id="cfgRod"><button class="cf-cancel" id="cfgCancela">Cancelar</button><button class="cf-salvar" id="cfgSalva" disabled>Salvar</button></div></div></div>
 <div id="modal"><div><h3 id="mT"></h3><p id="mP"></p><div class="bts"><button class="b-pausa" id="mNao">Cancelar</button><button class="b-enc" id="mSim">Confirmar</button></div></div></div>
 <div id="toast"></div>
@@ -699,6 +708,7 @@ $('cfgSalva').onclick = () => {
 // aba Hoje, e a entrada é reposta. Na aba Hoje sem nada aberto, não faz nada (o app não fecha).
 function voltarApp() {
  if ($('modal').classList.contains('on')) { $('modal').classList.remove('on'); return; }
+ if ($('ntf').classList.contains('on')) { $('ntf').classList.remove('on'); return; }
  if ($('cfg').classList.contains('on')) { $('cfgCancela').click(); return; }
  if ($('sa').classList.contains('on')) { $('sa').classList.remove('on'); SA.id = null; return; }
  const ver = $('chVer'); if (ver && ver.classList.contains('on')) { ver.classList.remove('on'); return; }
@@ -711,6 +721,53 @@ if (!/[?&]pc=1/.test(location.search)) {
  try { if (!history.state || !history.state.qc) { arma(); arma(); } } catch (e) {}
  addEventListener('popstate', () => { try { voltarApp(); } catch (e) {} arma(); });
 }
+
+// ---------- 🔔 NOTIFICAÇÕES com o app fechado (Web Push, pedido do usuário em 30/11/2026: "um app de verdade mas sem custo") ----------
+// O service worker (sw.js) recebe o aviso; a inscrição deste aparelho vai para a plataforma do PC pelo pedido "config" ({push}), e é o PC
+// que manda os avisos (entradas e saídas das automações, gerente de risco, oportunidades de pares). Só com a plataforma aberta no PC.
+const NTF_TIPOS = [['autos', 'Entradas e saídas das automações'], ['gerente', 'Stop ou meta do dia do gerente de risco'], ['pares', 'Oportunidades de pares (descorrelação)']];
+let NTF_PREFS = {autos: true, gerente: true, pares: true}; try { NTF_PREFS = Object.assign(NTF_PREFS, JSON.parse(localStorage.getItem('qc_push_prefs') || '{}')); } catch (e) {}
+const ntfIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent), ntfInstalado = () => navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+const ntfPode = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+let NTF_REG = null;
+if (!/[?&]pc=1/.test(location.search) && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => { NTF_REG = r; ntfMarca(); }).catch(() => {});
+function ntfB64(s) { const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); }
+async function ntfSub() { try { const r = NTF_REG || (ntfPode() ? await navigator.serviceWorker.ready : null); return r ? await r.pushManager.getSubscription() : null; } catch (e) { return null; } }
+async function ntfMarca() { const s = await ntfSub(); $('ntfBt').classList.toggle('on', !!(s && 'Notification' in window && Notification.permission === 'granted')); }
+async function ntfPedido(dados, msg) {
+ try { const n = await rpc('qt_comandar2', {p_token: COD, p_acao: 'config', p_alvo: 0, p_dados: dados}); ESPERA[0] = 1; ESPERA['n0'] = n; toast(msg); }
+ catch (e) { toast(/acao invalida|qt_comandar2|could not find|function/i.test(e.message || '') ? 'O servidor ainda não aceita este pedido: rode o docs/supabase_celular_config.sql no Supabase (uma vez).' : 'Não foi possível: ' + e.message); }
+}
+async function ntfAbre() {
+ const c = $('ntfCorpo'), sub = await ntfSub(), on = !!(sub && ntfPode() && Notification.permission === 'granted'), pub = D && D.push && D.push.pub;
+ let st;
+ if (!ntfPode()) st = ntfIos() && !ntfInstalado() ? '📲 No iPhone as notificações só funcionam com o app na tela inicial: no Safari, toque em <b>Compartilhar</b> › <b>Adicionar à Tela de Início</b>, abra o app por esse ícone e ative aqui.' : 'Este navegador não aceita notificações. No Android use o Chrome; no iPhone, o Safari com o app na tela inicial (iOS 16.4 ou mais novo).';
+ else if (on) st = '✔ Ligadas neste celular. Os avisos chegam mesmo com o app fechado (com a plataforma aberta no PC).';
+ else if (Notification.permission === 'denied') st = '⛔ As notificações deste site estão bloqueadas. Libere nas configurações do navegador (cadeado ao lado do endereço › Notificações › Permitir) e volte aqui.';
+ else st = 'Ative para receber avisos mesmo com o app fechado.';
+ c.innerHTML = `<div class="ntf-st${on ? ' ok' : ''}">${st}</div>
+  <div class="sub">Avisar sobre:</div>${NTF_TIPOS.map(([k, t]) => `<label><input type="checkbox" data-np="${k}"${NTF_PREFS[k] !== false ? ' checked' : ''}> ${t}</label>`).join('')}
+  <div class="ntf-bts">${ntfPode() ? (on ? `<button class="cf-salvar" id="ntfTeste">Enviar um teste</button><button class="cf-cancel" id="ntfDesl">Desligar neste celular</button>` : `<button class="cf-salvar" id="ntfLiga"${pub ? '' : ' disabled'}>🔔 Ativar notificações</button>`) : ''}</div>
+  ${ntfPode() && !pub ? '<p class="sub">A plataforma do PC precisa estar aberta e atualizada (versão 0.19.0 ou mais nova) para ativar.</p>' : ''}
+  <p class="sub">Os avisos saem da plataforma do PC: com ela fechada, nada chega. Cada celular ativa o seu.</p>`;
+ c.querySelectorAll('[data-np]').forEach(x => x.onchange = async () => { NTF_PREFS[x.dataset.np] = x.checked; try { localStorage.setItem('qc_push_prefs', JSON.stringify(NTF_PREFS)); } catch (e) {} const s = await ntfSub(); if (s) ntfPedido({push: s.toJSON(), prefs: NTF_PREFS}, 'Preferências enviadas ao PC'); });
+ if ($('ntfLiga')) $('ntfLiga').onclick = async () => {
+  try {
+   const p = await Notification.requestPermission(); if (p !== 'granted') { toast('Permissão não concedida'); return ntfAbre(); }
+   const reg = NTF_REG || await navigator.serviceWorker.ready; let s = await reg.pushManager.getSubscription();
+   if (s) { try { await s.unsubscribe(); } catch (e) {} }
+   s = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: ntfB64(pub)});
+   await ntfPedido({push: s.toJSON(), prefs: NTF_PREFS}, 'Enviado: o PC liga as notificações em alguns segundos');
+   ntfMarca(); ntfAbre();
+  } catch (e) { toast('Não foi possível ativar: ' + (e.message || e)); }
+ };
+ if ($('ntfTeste')) $('ntfTeste').onclick = () => ntfPedido({push_teste: true}, 'Pedido de teste enviado: a notificação chega em alguns segundos');
+ if ($('ntfDesl')) $('ntfDesl').onclick = async () => { const s = await ntfSub(); if (s) { const ep = s.endpoint; try { await s.unsubscribe(); } catch (e) {} ntfPedido({push_sair: ep}, 'Notificações desligadas neste celular'); } ntfMarca(); ntfAbre(); };
+ $('ntf').classList.add('on');
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { const d = e.data && e.data.qc_push; if (d) { window.__ULT_PUSH = d; toast('🔔 ' + (d.title || '') + (d.body ? ' · ' + d.body : '')); } });
+$('ntfBt').onclick = ntfAbre; $('ntfFecha').onclick = () => $('ntf').classList.remove('on');
+$('ntf').addEventListener('click', e => { if (e.target === $('ntf')) $('ntf').classList.remove('on'); });
 
 </script>
 <script src="chat.js"></script>
