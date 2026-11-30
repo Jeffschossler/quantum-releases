@@ -42,7 +42,7 @@ button:disabled{opacity:.45}
 .op{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--borda);font-size:13.5px}.op:last-child{border:0}
 .lado{font-weight:800;font-size:12px;padding:3px 7px;border-radius:6px;align-self:start}.lado.C{background:#0c2a43;color:#7dd3fc}.lado.V{background:#3a1d05;color:#fdba74}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(13,21,38,.97);border-top:1px solid var(--borda);padding-bottom:env(safe-area-inset-bottom);z-index:6}
-nav b{flex:1;text-align:center;padding:9px 0 8px;font-size:12px;color:var(--sub);cursor:pointer}nav b span{display:block;font-size:20px}nav b.on{color:var(--azul)}
+nav b{flex:1 1 0;min-width:0;text-align:center;padding:8px 0 7px;font-size:10.5px;color:var(--sub);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}nav b span{display:block;font-size:19px}nav b.on{color:var(--azul)}
 .vazio{color:var(--sub);text-align:center;padding:24px 8px}
 .aviso{background:#3a2e05;color:#fde68a;border:1px solid #713f12;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:12px}
 #modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;z-index:9}#modal.on{display:flex}
@@ -82,6 +82,8 @@ nav b{flex:1;text-align:center;padding:9px 0 8px;font-size:12px;color:var(--sub)
 .pd-sai{display:flex;flex-direction:column;gap:4px;margin:8px 0}.pd-num{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.pd-num div{background:#0b1222;border:1px solid #1e293b;border-radius:8px;padding:6px 8px}.pd-num small{display:block;color:var(--sub);font-size:11px}
 .par-card.on{border-color:#a16207}.par-l{padding:10px 0;border-top:1px solid #1e293b}.par-l:first-of-type{border-top:0}.par-h{display:flex;gap:8px;align-items:baseline}.par-h .par-z{margin-left:auto;font-weight:700}.par-z.pos{color:#4ade80}.par-z.neg{color:#f87171}
 .par-m{display:flex;gap:10px;align-items:center;margin-top:6px}.par-s{font-size:13px;line-height:1.4;flex:1;min-width:0}.par-card{overflow:hidden}.amar{color:#fbbf24}.par-meu{margin-top:6px;font-size:13px}.par-ctl{margin-top:6px;font-size:12px;color:var(--sub);display:flex;gap:8px;align-items:center}.par-ct{display:inline-flex;border:1px solid #334155;border-radius:8px;overflow:hidden}.par-ct b{padding:5px 10px;font-size:12px;color:#94a3b8;background:#0b1222}.par-ct b.on{background:#1d4ed8;color:#fff}.par-ct b.on.real{background:#b91c1c}
+.par-auto{margin-top:8px;padding:8px;border:1px dashed #334155;border-radius:10px}.par-auto.on{border:1px solid #2563eb;background:#0f2440}.pa-l{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:14px}.pa-l input{width:20px;height:20px}
+.pa-lims{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}.pa-lims label{display:flex;flex-direction:column;font-size:11px;color:var(--sub);gap:3px}.pa-lims input{font-size:15px;padding:7px;border-radius:8px;border:1px solid #334155;background:#0b1220;color:#fff;width:100%}
 .b-par{margin-top:8px;width:100%;padding:11px;font-size:15px;font-weight:700;background:#15803d;color:#fff;border:0;border-radius:10px}.b-par.z{background:#b91c1c}
 #ntf{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;z-index:9}#ntf.on{display:flex}
 #ntf>div{background:var(--card);border-top:1px solid var(--borda);border-radius:18px 18px 0 0;width:100%;max-width:720px;margin:0 auto;max-height:92vh;display:flex;flex-direction:column}
@@ -123,6 +125,7 @@ body:has(#sa.on) #toast,body:has(#cfg.on) #toast{bottom:auto;top:calc(64px + env
    <div class="card" id="cAtivo" style="display:none"><div class="lbl">Por ativo (hoje)</div><div id="hAtivo"></div></div>
    <div class="card"><div class="lbl">Por automação (hoje)</div><canvas id="barras"></canvas></div>
    <div class="card"><div class="lbl">Curva do dia</div><canvas id="curva"></canvas></div>
+   <div id="hParesHoje"></div>
    <div class="card" id="cPer"><div class="lbl">Resultado por período · automações</div>
     <div class="chips" id="pChips"><b data-per="semana">Semana</b><b data-per="mes">Mês</b><b data-per="30">30 dias</b><b data-per="90">90 dias</b><b data-per="desde">Desde <span id="pDesde">…</span></b><input type="date" id="pDeIn" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none"></div>
     <div class="big" id="pTot">–</div><div class="sub" id="pDe" style="font-size:12.5px;color:var(--sub)"></div>
@@ -789,7 +792,7 @@ const pN = (v, c = 2) => (v == null || isNaN(v)) ? '-' : (+v).toLocaleString('pt
 const pQ = v => (+v || 0).toLocaleString('pt-BR', {maximumFractionDigits: 2});
 const pAt = s => String(s || '').replace(/xx$/, '');
 // a conta de CADA par (pedido do usuário em 30/11/2026: "quero poder escolher a conta; tem que ter a opção em cada par")
-const pConta = k => { try { return localStorage.getItem('qc_par_conta_' + k) || 'sim'; } catch (e) { return 'sim'; } };
+const pConta = k => { const p_ = ((D && D.pares && D.pares.lista) || []).find(x => x.k === k); if (p_ && p_.conta) return p_.conta === 'mt5' ? 'mt5' : 'sim'; try { return localStorage.getItem('qc_par_conta_' + k) || 'sim'; } catch (e) { return 'sim'; } };
 const pContaNome = c => c === 'mt5' ? 'conta MT5' : 'Simulação';
 function parSpark(zs, E) {
  const v = (zs || []).filter(x => x != null); if (!v.length) return '';
@@ -801,13 +804,15 @@ function parApp() {
  const box = $('hPares'); if (!box) return;
  const P = D && D.pares, L = P && P.lista || [];
  if (!L.length) { box.innerHTML = ''; return; }
-// só os pares com operação aberta ou oportunidade agora (pedido do usuário em 30/11/2026: "deve aparecer apenas o par que está com
- // operação aberta, e não todos"); os outros ficam atrás de "Mostrar todos"
- let todos = false; try { todos = localStorage.getItem('qc_pares_todos') === '1'; } catch (e) {}
- const ativos = L.filter(p => p.pos || p.meu), mostra = todos ? L : ativos;
- const algum = ativos.length > 0;
+// aba Pares: TODOS os pares; na aba Hoje, só os que estão com operação aberta, abaixo da curva do dia (pedido do usuário em 30/11/2026:
+ // "na aba pares pode aparecer todos; eu quis dizer para não aparecer na aba início, onde aparece apenas o que está operando")
+ const mostra = L, algum = L.some(p => p.pos || p.meu);
+ const hj = $('hParesHoje');
+ if (hj) { const op = L.filter(p => p.meu);
+  hj.innerHTML = op.length ? `<div class="card par-card on"><div class="lbl">🔀 Pares em operação</div>${op.map(p => `<div class="par-l"><div class="par-h"><b>${esc(pAt(p.sa))} × ${esc(pAt(p.sb))}</b><span class="par-z">z ${p.z == null ? '-' : (p.z > 0 ? '+' : '') + pN(p.z)}</span></div>
+   <div class="par-meu">📌 ${esc(p.meu.txt)} · <b class="${p.meu.pnl >= 0 ? 'pos' : 'neg'}">${brl(p.meu.pnl)}</b></div>
+   <button class="b-par z" data-pzer="${esc(p.k)}">⏹ Zerar o par</button></div>`).join('')}<button class="b-cfg" data-paba="1">Ver todos os pares ›</button></div>` : ''; }
  box.innerHTML = `<div class="card par-card${algum ? ' on' : ''}"><div class="lbl">🔀 Pares (descorrelação)${P.conta ? ' · conta da plataforma: ' + esc(P.conta) : ''}</div>
-  ${mostra.length ? '' : '<div class="sub" style="padding:10px 0">Nenhum par com operação aberta ou oportunidade agora. Quando aparecer, chega a notificação 🔔.</div>'}
   ${mostra.map(p => {
    const pc = pConta(p.k), q = p.q || {}, compra = p.pos > 0 ? p.sa : p.sb, vende = p.pos > 0 ? p.sb : p.sa, qc = p.pos > 0 ? q.qa : q.qb, qv = p.pos > 0 ? q.qb : q.qa;
    const zc = p.z == null ? '' : Math.abs(p.z) >= p.E ? (p.z > 0 ? 'neg' : 'pos') : '';
@@ -819,9 +824,11 @@ function parApp() {
    const chips = `<span class="par-ct">${['sim', 'mt5'].map(c => `<b data-pct="${esc(p.k)}" data-v="${c}" class="${pc === c ? 'on' + (c === 'mt5' ? ' real' : '') : ''}">${c === 'mt5' ? '💰 MT5' : '🧪 Simulação'}</b>`).join('')}</span>`;
    return `<div class="par-l"><div class="par-h"><b>${esc(pAt(p.sa))} × ${esc(pAt(p.sb))}</b><span class="sub">${p.tf} min</span><span class="par-z ${zc}">z ${p.z == null ? '-' : (p.z > 0 ? '+' : '') + pN(p.z)}</span></div>
     ${p.meu ? '' : `<div class="par-ctl">Conta: ${chips}</div>`}
-    <div class="par-m">${parSpark(p.zs, p.E)}<div class="par-s">${sit}</div></div>${meu}${bt}</div>`;
+    <div class="par-m">${parSpark(p.zs, p.E)}<div class="par-s">${sit}</div></div>${meu}${bt}
+    <div class="par-auto${p.auto ? ' on' : ''}"><label class="pa-l"><input type="checkbox" data-pauto="${esc(p.k)}"${p.auto ? ' checked' : ''}> 🤖 <b>Automático</b> ${p.auto ? `<span class="sub">entra e sai sozinho (${pContaNome(pc)})</span>` : '<span class="sub">só avisa</span>'}</label>
+     <div class="pa-lims"><label>Máx. contratos/perna<input inputmode="decimal" data-plim="max_lote" data-k="${esc(p.k)}" value="${p.max_lote ? pQ(p.max_lote) : ''}" placeholder="sem"></label>
+      <label>Perda máx./operação (R$)<input inputmode="decimal" data-plim="max_perda" data-k="${esc(p.k)}" value="${p.max_perda ? pQ(p.max_perda) : ''}" placeholder="sem"></label></div></div></div>`;
   }).join('')}
-  <button class="b-cfg" data-ptodos="1">${todos ? 'Mostrar só os com operação ou oportunidade' : `Mostrar todos os pares (${L.length})`}</button>
   ${P.tela ? '' : '<div class="aviso">A tela da plataforma não está aberta no PC: os pedidos de pares só são feitos com ela aberta.</div>'}</div>`;
 }
 function parAppDetalhe(k) {
@@ -848,13 +855,30 @@ function parAppDetalhe(k) {
  };
  $('pdet').classList.add('on');
 }
+// automático, limites e conta do par (pedido do usuário em 30/11/2026): vão para a configuração da plataforma ({par_cfg}); quem entra e sai é o PC
+async function parAppCfg(cfg, msg) {
+ try { const n = await rpc('qt_comandar2', {p_token: COD, p_acao: 'config', p_alvo: 0, p_dados: {par_cfg: cfg}}); ESPERA[0] = 1; ESPERA['n0'] = n; toast(msg); }
+ catch (e) { toast('Não foi possível: ' + e.message); }
+}
+document.addEventListener('change', e => {
+ const a = e.target.closest('[data-pauto]');
+ if (a) { const p = ((D.pares || {}).lista || []).find(x => x.k === a.dataset.pauto) || {};
+  if (a.checked && !(p.max_lote > 0 || p.max_perda > 0)) { a.checked = false; return toast('Informe o máximo de contratos e/ou a perda máxima antes de ligar o automático'); }
+  const liga = () => { p.auto = a.checked; parAppCfg({k: a.dataset.pauto, auto: a.checked}, a.checked ? 'Automático ligado: o PC entra e sai sozinho neste par' : 'Automático desligado: só avisa'); parApp(); };
+  if (a.checked && pConta(a.dataset.pauto) === 'mt5') { a.checked = false; return confirma('Automático na CONTA MT5', 'A plataforma vai mandar ordens DE VERDADE sozinha neste par. Ligar?', () => { a.checked = true; liga(); }); }
+  return liga(); }
+ const l = e.target.closest('[data-plim]');
+ if (l) { const t = String(l.value || '0').replace(/\s/g, '').replace(',', '.'), v = /^(\d+\.?\d*|\.\d+)$/.test(t) ? parseFloat(t) : 0;
+  const p = ((D.pares || {}).lista || []).find(x => x.k === l.dataset.k); if (p) p[l.dataset.plim] = v;
+  parAppCfg({k: l.dataset.k, [l.dataset.plim]: v}, 'Limite enviado ao PC'); }
+});
 async function parAppPedido(par, msg) {
  try { const n = await rpc('qt_comandar2', {p_token: COD, p_acao: 'config', p_alvo: 0, p_dados: {par}}); ESPERA[0] = 1; ESPERA['n0'] = n; ESPERA['par' + par.k] = 1; setTimeout(() => { delete ESPERA['par' + par.k]; parApp(); }, 20000); toast(msg); parApp(); }
  catch (e) { toast(/acao invalida|qt_comandar2|could not find|function/i.test(e.message || '') ? 'O servidor ainda não aceita este pedido: rode o docs/supabase_celular_config.sql no Supabase (uma vez).' : 'Não foi possível: ' + e.message); }
 }
 document.addEventListener('click', e => {
- const pt = e.target.closest('[data-ptodos]'); if (pt) { try { localStorage.setItem('qc_pares_todos', localStorage.getItem('qc_pares_todos') === '1' ? '0' : '1'); } catch (x) {} return parApp(); }
- const ct = e.target.closest('[data-pct]'); if (ct) { try { localStorage.setItem('qc_par_conta_' + ct.dataset.pct, ct.dataset.v); } catch (x) {} return parApp(); }
+ const pa = e.target.closest('[data-paba]'); if (pa) { const b = document.querySelector('nav b[data-s=pares]'); if (b) b.click(); return; }
+ const ct = e.target.closest('[data-pct]'); if (ct) { try { localStorage.setItem('qc_par_conta_' + ct.dataset.pct, ct.dataset.v); } catch (x) {} const p_ = ((D.pares || {}).lista || []).find(x => x.k === ct.dataset.pct); if (p_) p_.conta = ct.dataset.v; parAppCfg({k: ct.dataset.pct, conta: ct.dataset.v}, 'Conta do par enviada ao PC'); return parApp(); }
  const en = e.target.closest('[data-pent]'); if (en) return parAppDetalhe(en.dataset.pent);
  const zr = e.target.closest('[data-pzer]'); if (zr) { const k = zr.dataset.pzer; confirma('Zerar o par', `Zerar as duas pernas do par ${k.replace('|', ' × ')}? (a plataforma no PC manda as ordens)`, () => parAppPedido({op: 'zerar', k}, 'Pedido enviado: a plataforma zera o par em alguns segundos')); }
 });
