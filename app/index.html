@@ -73,6 +73,15 @@ nav b{flex:1;text-align:center;padding:9px 0 8px;font-size:12px;color:var(--sub)
 #cfg>div{background:var(--card);border-top:1px solid var(--borda);border-radius:18px 18px 0 0;width:100%;max-width:720px;margin:0 auto;max-height:92vh;display:flex;flex-direction:column}
 #cfgCab{padding:14px 16px 6px}#cfgCab h3{margin:0;font-size:17px}#cfgCab .sub{color:var(--sub);font-size:12.5px}
 #cfgCorpo{overflow:auto;padding:0 16px 10px;flex:1}
+#pdet{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;z-index:9}#pdet.on{display:flex}
+#pdet>div{background:var(--card);border-top:1px solid var(--borda);border-radius:18px 18px 0 0;width:100%;max-width:720px;margin:0 auto;max-height:92vh;display:flex;flex-direction:column}
+#pdet h3{margin:0;font-size:17px;padding:14px 16px 4px}#pdCorpo{overflow:auto;padding:4px 16px 10px;flex:1;font-size:14px;line-height:1.5}#pdCorpo .sub{color:var(--sub);font-size:12.5px}
+#pdRod{display:flex;gap:10px;padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--borda)}#pdRod button{flex:1;padding:12px;font-size:15px}
+.pd-pernas{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.pd-p{border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:4px}.pd-p.c{background:#052e16;border:1px solid #15803d}.pd-p.v{background:#3b0a0a;border:1px solid #b91c1c}
+.pd-p b{font-size:18px}.pd-p small{color:#cbd5e1;font-size:11px}.pd-p label{display:flex;flex-direction:column;font-size:11px;color:#cbd5e1;gap:3px}.pd-p input{font-size:16px;padding:8px;border-radius:8px;border:1px solid #334155;background:#0b1220;color:#fff}
+.pd-sai{display:flex;flex-direction:column;gap:4px;margin:8px 0}.pd-num{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.pd-num div{background:#0b1222;border:1px solid #1e293b;border-radius:8px;padding:6px 8px}.pd-num small{display:block;color:var(--sub);font-size:11px}
+.par-card.on{border-color:#a16207}.par-l{padding:10px 0;border-top:1px solid #1e293b}.par-l:first-of-type{border-top:0}.par-h{display:flex;gap:8px;align-items:baseline}.par-h .par-z{margin-left:auto;font-weight:700}.par-z.pos{color:#4ade80}.par-z.neg{color:#f87171}
+.par-m{display:flex;gap:10px;align-items:center;margin-top:6px}.par-s{font-size:13px;line-height:1.4;flex:1;min-width:0}.par-card{overflow:hidden}.amar{color:#fbbf24}.par-meu{margin-top:6px;font-size:13px}.b-par{margin-top:8px;width:100%;padding:11px;font-size:15px;font-weight:700;background:#15803d;color:#fff;border:0;border-radius:10px}.b-par.z{background:#b91c1c}
 #ntf{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;z-index:9}#ntf.on{display:flex}
 #ntf>div{background:var(--card);border-top:1px solid var(--borda);border-radius:18px 18px 0 0;width:100%;max-width:720px;margin:0 auto;max-height:92vh;display:flex;flex-direction:column}
 #ntf h3{margin:0;font-size:17px;padding:14px 16px 4px}#ntfCorpo{overflow:auto;padding:4px 16px 10px;flex:1;font-size:14px;line-height:1.5}
@@ -108,6 +117,7 @@ body:has(#sa.on) #toast,body:has(#cfg.on) #toast{bottom:auto;top:calc(64px + env
   <div id="avisoPc"></div>
   <div class="chips conta-f" id="contaF"><b data-cf="">Todas</b><b data-cf="sim">🧪 Simulação</b><b data-cf="mt5" id="cfMt5">💰 Conta real</b></div>
   <section class="sec on" id="s-hoje">
+   <div id="hPares"></div>
    <div class="card"><div class="lbl">Resultado do dia · automações</div><div class="big" id="hDia">–</div>
     <div class="grid"><div><span class="lbl">Aberto</span><b id="hAberto">–</b></div><div><span class="lbl">Operações</span><b id="hOps">–</b></div><div><span class="lbl">Acerto</span><b id="hAcerto">–</b></div></div><div id="hAbertas"></div></div>
    <div class="card" id="cAtivo" style="display:none"><div class="lbl">Por ativo (hoje)</div><div id="hAtivo"></div></div>
@@ -130,6 +140,7 @@ body:has(#sa.on) #toast,body:has(#cfg.on) #toast{bottom:auto;top:calc(64px + env
 <div id="gr"><header><button id="grVolta" aria-label="Voltar">‹</button><div id="grTit"><b></b><span></span></div><span id="grAt" style="margin-left:auto;font-size:12px;color:var(--sub)"></span></header>
  <div id="grSt"></div><div id="grArea"><canvas id="grCv"></canvas><div id="grBts"><button id="grAj" title="Ajustar o gráfico na tela">⟲ Ajustar</button><button id="grFim" title="Ir para o candle atual">≫</button><button id="grPain" title="Mostrar/esconder as operações">▾</button><button id="grSa" title="Mexer no stop e no alvo da operação aberta" style="display:none">🎯 Stop e alvo</button></div></div><div id="grInfo"></div></div>
 <div id="sa"><div id="saCorpo"></div></div>
+<div id="pdet"><div><h3>🔀 Entrar no par</h3><div id="pdCorpo"></div><div id="pdRod"><button class="cf-cancel" id="pdNao">Cancelar</button><button class="cf-salvar" id="pdOk">Entrar</button></div></div></div>
 <div id="ntf"><div><h3>🔔 Notificações neste celular</h3><div id="ntfCorpo"></div><div id="ntfRod"><button class="cf-cancel" id="ntfFecha">Fechar</button></div></div></div>
 <div id="cfg"><div><div id="cfgCab"></div><div id="cfgCorpo"></div><div id="cfgRod"><button class="cf-cancel" id="cfgCancela">Cancelar</button><button class="cf-salvar" id="cfgSalva" disabled>Salvar</button></div></div></div>
 <div id="modal"><div><h3 id="mT"></h3><p id="mP"></p><div class="bts"><button class="b-pausa" id="mNao">Cancelar</button><button class="b-enc" id="mSim">Confirmar</button></div></div></div>
@@ -155,7 +166,7 @@ async function atualiza() {
  try {
   const r = await rpc('qt_ler', {p_token: COD});
   if (!r) { $('semCodigo').style.display = 'block'; $('app').style.display = $('nav').style.display = 'none'; $('st').className = 'off'; $('st').lastChild.textContent = 'código inválido'; return; }
-  D = r.dados || {}; ULT = r; desenha(); if (GR.a && GR.d) grAoVivo();
+  D = r.dados || {}; ULT = r; desenha(); try { parApp(); } catch (e) {} if (GR.a && GR.d) grAoVivo();
  } catch (e) { $('st').className = 'off'; $('st').lastChild.textContent = 'sem internet'; }
 }
 // FILTRO DE CONTA (pedido do usuário em 17/11/2026: "selecionar entre conta simulação e conta real, para separar as automações e não dar
@@ -708,6 +719,7 @@ $('cfgSalva').onclick = () => {
 // aba Hoje, e a entrada é reposta. Na aba Hoje sem nada aberto, não faz nada (o app não fecha).
 function voltarApp() {
  if ($('modal').classList.contains('on')) { $('modal').classList.remove('on'); return; }
+ if ($('pdet').classList.contains('on')) { $('pdet').classList.remove('on'); return; }
  if ($('ntf').classList.contains('on')) { $('ntf').classList.remove('on'); return; }
  if ($('cfg').classList.contains('on')) { $('cfgCancela').click(); return; }
  if ($('sa').classList.contains('on')) { $('sa').classList.remove('on'); SA.id = null; return; }
@@ -768,6 +780,72 @@ async function ntfAbre() {
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { const d = e.data && e.data.qc_push; if (d) { window.__ULT_PUSH = d; toast('🔔 ' + (d.title || '') + (d.body ? ' · ' + d.body : '')); } });
 $('ntfBt').onclick = ntfAbre; $('ntfFecha').onclick = () => $('ntf').classList.remove('on');
 $('ntf').addEventListener('click', e => { if (e.target === $('ntf')) $('ntf').classList.remove('on'); });
+
+// ---------- 🔀 PARES pelo celular (pedido do usuário em 30/11/2026: "tenho que poder fazer as operações quando não estiver em casa, pelo app") ----------
+// Os pares vêm no resumo do PC (D.pares). "▶ Entrar" abre os detalhes (o que comprar e vender, quantidades editáveis, saída, stop, tempo
+// máximo, o que esperar) e manda o pedido; quem executa é a plataforma no PC (a tela aberta, na conta dela: Simulação ou MT5).
+const pN = (v, c = 2) => (v == null || isNaN(v)) ? '-' : (+v).toLocaleString('pt-BR', {minimumFractionDigits: c, maximumFractionDigits: c});
+const pQ = v => (+v || 0).toLocaleString('pt-BR', {maximumFractionDigits: 2});
+const pAt = s => String(s || '').replace(/xx$/, '');
+function parSpark(zs, E) {
+ const v = (zs || []).filter(x => x != null); if (!v.length) return '';
+ const w = 120, h = 34, mx = Math.max(3, E + 0.5, ...v.map(Math.abs)), y = z => (h / 2 - z / mx * (h / 2 - 2)).toFixed(1);
+ const pts = zs.map((z, i) => z == null ? null : `${(i / Math.max(1, zs.length - 1) * w).toFixed(1)},${y(z)}`).filter(Boolean).join(' ');
+ return `<svg width="${w}" height="${h}" style="flex:none"><line x1="0" x2="${w}" y1="${y(0)}" y2="${y(0)}" stroke="#334155"/><line x1="0" x2="${w}" y1="${y(E)}" y2="${y(E)}" stroke="#ef4444" stroke-dasharray="3 3"/><line x1="0" x2="${w}" y1="${y(-E)}" y2="${y(-E)}" stroke="#22c55e" stroke-dasharray="3 3"/><polyline points="${pts}" fill="none" stroke="#60a5fa" stroke-width="1.5"/></svg>`;
+}
+function parApp() {
+ const box = $('hPares'); if (!box) return;
+ const P = D && D.pares, L = P && P.lista || [];
+ if (!L.length) { box.innerHTML = ''; return; }
+ const algum = L.some(p => p.pos || p.meu);
+ box.innerHTML = `<div class="card par-card${algum ? ' on' : ''}"><div class="lbl">🔀 Pares (descorrelação)${P.conta ? ' · conta da plataforma: ' + esc(P.conta) : ''}</div>
+  ${L.map(p => {
+   const q = p.q || {}, compra = p.pos > 0 ? p.sa : p.sb, vende = p.pos > 0 ? p.sb : p.sa, qc = p.pos > 0 ? q.qa : q.qb, qv = p.pos > 0 ? q.qb : q.qa;
+   const zc = p.z == null ? '' : Math.abs(p.z) >= p.E ? (p.z > 0 ? 'neg' : 'pos') : '';
+   let sit = p.erro ? `<span class="neg">${esc(p.erro)}</span>` : p.pos ? `<b class="amar">Oportunidade:</b> comprar ${pQ(qc)} ${esc(pAt(compra))} e vender ${pQ(qv)} ${esc(pAt(vende))}`
+    : `<span class="sub">aguardando (entra com o z acima de ±${pN(p.E, 1)})</span>`;
+   const meu = p.meu ? `<div class="par-meu">📌 Você está no par: ${esc(p.meu.txt)} · <b class="${p.meu.pnl >= 0 ? 'pos' : 'neg'}">${brl(p.meu.pnl)}</b></div>` : '';
+   const bt = ESPERA['par' + p.k] ? '<button class="b-par" disabled>⏳ enviando…</button>'
+    : p.meu ? `<button class="b-par z" data-pzer="${esc(p.k)}">⏹ Zerar o par</button>` : p.pos ? `<button class="b-par" data-pent="${esc(p.k)}">▶ Entrar no par</button>` : '';
+   return `<div class="par-l"><div class="par-h"><b>${esc(pAt(p.sa))} × ${esc(pAt(p.sb))}</b><span class="sub">${p.tf} min</span><span class="par-z ${zc}">z ${p.z == null ? '-' : (p.z > 0 ? '+' : '') + pN(p.z)}</span></div>
+    <div class="par-m">${parSpark(p.zs, p.E)}<div class="par-s">${sit}</div></div>${meu}${bt}</div>`;
+  }).join('')}
+  ${P.tela ? '' : '<div class="aviso">A tela da plataforma não está aberta no PC: os pedidos de pares só são feitos com ela aberta.</div>'}</div>`;
+}
+function parAppDetalhe(k) {
+ const p = ((D && D.pares && D.pares.lista) || []).find(x => x.k === k); if (!p || !p.pos || !p.q) return toast('O par não está mais em oportunidade');
+ const T = p.teste || {}, q = p.q, compra = p.pos > 0 ? p.sa : p.sb, vende = p.pos > 0 ? p.sb : p.sa, qc = p.pos > 0 ? q.qa : q.qb, qv = p.pos > 0 ? q.qb : q.qa;
+ const vlc = p.pos > 0 ? q.va : q.vb, vlv = p.pos > 0 ? q.vb : q.va, por1 = x => (q.va || 0) * x / 100;
+ const maxT = p.H * p.tf / 60, maxTxt = maxT >= 24 ? pN(maxT / 24, 1) + ' dias' : pN(maxT, 0) + ' h', zAlvo = p.X ? '±' + pN(p.X, 1) : '0';
+ const real = D.pares.conta === 'MT5';
+ $('pdCorpo').innerHTML = `<p class="sub">z agora <b>${(p.z > 0 ? '+' : '') + pN(p.z)}</b>: <b>${esc(pAt(compra))}</b> ficou para trás em relação a <b>${esc(pAt(vende))}</b>. Ganha quando os dois voltam a andar juntos (z volta a ${zAlvo}).</p>
+  <div class="pd-pernas"><div class="pd-p c"><small>▲ COMPRAR</small><b>${esc(pAt(compra))}</b><label>Quantidade<input id="pdQc" inputmode="decimal" value="${pQ(qc)}"></label><small>valor ≈ ${brl(vlc).replace('+', '')}</small></div>
+   <div class="pd-p v"><small>▼ VENDER</small><b>${esc(pAt(vende))}</b><label>Quantidade<input id="pdQv" inputmode="decimal" value="${pQ(qv)}"></label><small>valor ≈ ${brl(vlv).replace('+', '')}</small></div></div>
+  <div class="pd-sai"><div>✅ <b>Alvo:</b> z voltar a ${zAlvo} (chega a notificação "Saída do par": aí é ⏹ Zerar o par)</div>
+   <div>⛔ <b>Stop:</b> ${p.S < 50 ? `z passar de ±${pN(p.S, 1)}` : 'sem stop pelo z (no estudo, piorava)'}</div><div>⏱ <b>Tempo máximo:</b> ${maxTxt}</div></div>
+  <div class="pd-num"><div><small>média por operação</small><b class="pos">≈ ${brl(por1(T.medio))}</b></div><div><small>pior operação</small><b class="neg">≈ ${brl(por1(T.pior))}</b></div>
+   <div><small>acerto</small><b>${pN(T.acerto, 1)}%</b></div><div><small>duração média</small><b>${T.dur_h ? pN(T.dur_h, 0) + ' h' : '-'}</b></div></div>
+  <p class="sub">As duas a mercado, juntas, sem stop e sem alvo em cada perna (vale a soma). Teste set–nov; resultado passado não garante o futuro.</p>
+  <p class="${real ? 'neg' : 'sub'}"><b>${real ? '⚠ A plataforma está na CONTA MT5: ordens DE VERDADE.' : 'A plataforma está na Simulação: nada vai para a corretora.'}</b></p>`;
+ $('pdOk').textContent = '▶ Entrar no par';
+ $('pdOk').onclick = () => {
+  const lq = v => { const t = String(v).replace(/\s/g, '').replace(',', '.'); return /^(\d+\.?\d*|\.\d+)$/.test(t) ? parseFloat(t) : NaN; };
+  const a = lq($('pdQc').value), b = lq($('pdQv').value);
+  if (!(a > 0) || !(b > 0)) return toast('Informe as duas quantidades');
+  $('pdet').classList.remove('on'); parAppPedido({op: 'entrar', k, qc: a, qv: b}, 'Pedido enviado: a plataforma entra no par em alguns segundos');
+ };
+ $('pdet').classList.add('on');
+}
+async function parAppPedido(par, msg) {
+ try { const n = await rpc('qt_comandar2', {p_token: COD, p_acao: 'config', p_alvo: 0, p_dados: {par}}); ESPERA[0] = 1; ESPERA['n0'] = n; ESPERA['par' + par.k] = 1; setTimeout(() => { delete ESPERA['par' + par.k]; parApp(); }, 20000); toast(msg); parApp(); }
+ catch (e) { toast(/acao invalida|qt_comandar2|could not find|function/i.test(e.message || '') ? 'O servidor ainda não aceita este pedido: rode o docs/supabase_celular_config.sql no Supabase (uma vez).' : 'Não foi possível: ' + e.message); }
+}
+document.addEventListener('click', e => {
+ const en = e.target.closest('[data-pent]'); if (en) return parAppDetalhe(en.dataset.pent);
+ const zr = e.target.closest('[data-pzer]'); if (zr) { const k = zr.dataset.pzer; confirma('Zerar o par', `Zerar as duas pernas do par ${k.replace('|', ' × ')}? (a plataforma no PC manda as ordens)`, () => parAppPedido({op: 'zerar', k}, 'Pedido enviado: a plataforma zera o par em alguns segundos')); }
+});
+$('pdNao').onclick = () => $('pdet').classList.remove('on');
+$('pdet').addEventListener('click', e => { if (e.target === $('pdet')) $('pdet').classList.remove('on'); });
 
 </script>
 <script src="chat.js"></script>
