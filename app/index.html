@@ -803,7 +803,8 @@ function parSpark(zs, E) {
 function parApp() {
  const box = $('hPares'); if (!box) return;
  const P = D && D.pares, L = P && P.lista || [];
- if (!L.length) { box.innerHTML = ''; return; }
+ if (!L.length) { const hj0 = $('hParesHoje'); if (hj0) hj0.innerHTML = '';
+  box.innerHTML = P && P.fora && P.fora.length ? `<div class="card par-card"><div class="lbl">🔀 Pares (descorrelação)</div><div class="sub">A conta do MT5 conectada no PC não tem os ativos dos pares (${esc(P.fora.join(', '))}). Eles aparecem quando a plataforma estiver numa conta que tenha os dois ativos.</div></div>` : ''; return; }
 // aba Pares: TODOS os pares; na aba Hoje, só os que estão com operação aberta, abaixo da curva do dia (pedido do usuário em 30/11/2026:
  // "na aba pares pode aparecer todos; eu quis dizer para não aparecer na aba início, onde aparece apenas o que está operando")
  const mostra = L, algum = L.some(p => p.pos || p.meu);
