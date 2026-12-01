@@ -817,7 +817,8 @@ function parApp() {
   ${mostra.map(p => {
    const pc = pConta(p.k), q = p.q || {}, compra = p.pos > 0 ? p.sa : p.sb, vende = p.pos > 0 ? p.sb : p.sa, qc = p.pos > 0 ? q.qa : q.qb, qv = p.pos > 0 ? q.qb : q.qa;
    const zc = p.z == null ? '' : Math.abs(p.z) >= p.E ? (p.z > 0 ? 'neg' : 'pos') : '';
-   let sit = p.erro ? `<span class="neg">${esc(p.erro)}</span>` : p.pos ? `<b class="amar">Oportunidade:</b> comprar ${pQ(qc)} ${esc(pAt(compra))} e vender ${pQ(qv)} ${esc(pAt(vende))}`
+   let sit = p.erro ? `<span class="neg">${esc(p.erro)}</span>` : p.pos ? (p.um ? `<b class="amar">Oportunidade:</b> ${p.pos > 0 ? 'comprar' : 'vender'} ${pQ(q.qa)} ${esc(pAt(p.sa))} (${p.pos > 0 ? 'barato' : 'caro'} em relação ao ${esc(pAt(p.sb))})`
+    : `<b class="amar">Oportunidade:</b> comprar ${pQ(qc)} ${esc(pAt(compra))} e vender ${pQ(qv)} ${esc(pAt(vende))}`)
     : `<span class="sub">aguardando (entra com o z acima de ±${pN(p.E, 1)})</span>`;
    const meu = p.meu ? `<div class="par-meu">📌 Você está no par: ${esc(p.meu.txt)} · <b class="${p.meu.pnl >= 0 ? 'pos' : 'neg'}">${brl(p.meu.pnl)}</b></div>` : '';
    const bt = ESPERA['par' + p.k] ? '<button class="b-par" disabled>⏳ enviando…</button>'
@@ -825,7 +826,7 @@ function parApp() {
    const chips = `<span class="par-ct">${['sim', 'mt5'].map(c => `<b data-pct="${esc(p.k)}" data-v="${c}" class="${pc === c ? 'on' + (c === 'mt5' ? ' real' : '') : ''}">${c === 'mt5' ? '💰 MT5' : '🧪 Simulação'}</b>`).join('')}</span>`;
    return `<div class="par-l"><div class="par-h"><b>${esc(pAt(p.sa))} × ${esc(pAt(p.sb))}</b><span class="sub">${p.tf} min</span><span class="par-z ${zc}">z ${p.z == null ? '-' : (p.z > 0 ? '+' : '') + pN(p.z)}</span></div>
     ${p.meu ? '' : `<div class="par-ctl">Conta: ${chips}</div>`}
-    <div class="par-m">${parSpark(p.zs, p.E)}<div class="par-s">${sit}</div></div>${meu}${bt}
+    <div class="par-m">${parSpark(p.zs, p.E)}<div class="par-s">${sit}</div></div>${p.um ? `<div class="sub">Uma perna: opera só o ${esc(pAt(p.sa))} (o ${esc(pAt(p.sb))} é a referência) · stop R$ ${pN(p.stop_op || 0, 0)} por operação · limite R$ ${pN(p.lim_dia || 0, 0)} no dia · zera às ${esc(p.zerar || '-')}</div>` : ''}${meu}${bt}
     <div class="par-auto${p.auto ? ' on' : ''}"><label class="pa-l"><input type="checkbox" data-pauto="${esc(p.k)}"${p.auto ? ' checked' : ''}> 🤖 <b>Automático</b> ${p.auto ? `<span class="sub">entra e sai sozinho (${pContaNome(pc)})</span>` : '<span class="sub">só avisa</span>'}</label>
      <div class="pa-lims"><label>Máx. contratos/perna<input inputmode="decimal" data-plim="max_lote" data-k="${esc(p.k)}" value="${p.max_lote ? pQ(p.max_lote) : ''}" placeholder="sem"></label>
       <label>Perda máx./operação (R$)<input inputmode="decimal" data-plim="max_perda" data-k="${esc(p.k)}" value="${p.max_perda ? pQ(p.max_perda) : ''}" placeholder="sem"></label></div></div></div>`;
@@ -834,6 +835,7 @@ function parApp() {
 }
 function parAppDetalhe(k) {
  const p = ((D && D.pares && D.pares.lista) || []).find(x => x.k === k); if (!p || !p.pos || !p.q) return toast('O par não está mais em oportunidade');
+ if (p.um) return parAppDetalheUm(p, k);
  const T = p.teste || {}, q = p.q, compra = p.pos > 0 ? p.sa : p.sb, vende = p.pos > 0 ? p.sb : p.sa, qc = p.pos > 0 ? q.qa : q.qb, qv = p.pos > 0 ? q.qb : q.qa;
  const vlc = p.pos > 0 ? q.va : q.vb, vlv = p.pos > 0 ? q.vb : q.va, por1 = x => (q.va || 0) * x / 100;
  const maxT = p.H * p.tf / 60, maxTxt = maxT >= 24 ? pN(maxT / 24, 1) + ' dias' : pN(maxT, 0) + ' h', zAlvo = p.X ? '±' + pN(p.X, 1) : '0';
@@ -856,6 +858,26 @@ function parAppDetalhe(k) {
  };
  $('pdet').classList.add('on');
 }
+// par de UMA perna (30/11/2026, WDO × dólar à vista): a ordem é só no 1º ativo; o 2º é a referência
+function parAppDetalheUm(p, k) {
+ const T = p.teste || {}, compra = p.pos > 0, real = pConta(k) === 'mt5';
+ $('pdCorpo').innerHTML = `<p class="sub">z agora <b>${(p.z > 0 ? '+' : '') + pN(p.z)}</b>: o ${esc(pAt(p.sa))} está <b>${compra ? 'barato' : 'caro'}</b> em relação ao ${esc(pAt(p.sb))}
+   (diferença ${pN(p.base, 1)}; normal ${pN(p.base_media, 1)}). Ganha quando a diferença volta ao normal. A ordem é só no ${esc(pAt(p.sa))}.</p>
+  <div class="pd-pernas"><div class="pd-p ${compra ? 'c' : 'v'}"><small>${compra ? '▲ COMPRAR' : '▼ VENDER'}</small><b>${esc(pAt(p.sa))}</b><label>Quantidade<input id="pdQc" inputmode="decimal" value="${pQ(p.q.qa)}"></label></div></div>
+  <div class="pd-sai"><div>✅ <b>Alvo:</b> a diferença voltar ao normal (z ${p.X ? '±' + pN(p.X, 1) : '0'})</div>
+   <div>⛔ <b>Stop:</b> −R$ ${pN(p.stop_op || 0, 0)} na operação · <b>limite do dia</b> −R$ ${pN(p.lim_dia || 0, 0)} (o PC zera sozinho)</div>
+   <div>⏱ <b>Zera às ${esc(p.zerar || '-')}</b> (nunca dorme posicionado)</div></div>
+  <div class="pd-num"><div><small>teste set–nov (${pQ(T.lote)} contrato)</small><b class="${T.total >= 0 ? 'pos' : 'neg'}">${brl(T.total)}</b></div><div><small>pior dia</small><b class="neg">${brl(T.pior_dia)}</b></div>
+   <div><small>acerto</small><b>${pN(T.acerto, 0)}%</b></div><div><small>operações</small><b>${T.ops}</b></div></div>
+  <p class="${real ? 'neg' : 'sub'}"><b>${real ? '⚠ CONTA MT5: ordem DE VERDADE na corretora.' : 'Simulação: nada vai para a corretora.'}</b></p>`;
+ $('pdOk').textContent = `▶ ${compra ? 'Comprar' : 'Vender'} ${pAt(p.sa)} (${pContaNome(pConta(k))})`; $('pdOk').style.background = real ? '#b91c1c' : '';
+ $('pdOk').onclick = () => {
+  const t_ = String($('pdQc').value).replace(/\s/g, '').replace(',', '.'), a = /^(\d+\.?\d*|\.\d+)$/.test(t_) ? parseFloat(t_) : NaN;
+  if (!(a > 0)) return toast('Informe a quantidade');
+  $('pdet').classList.remove('on'); parAppPedido({op: 'entrar', k, qc: a, qv: 0, conta: pConta(k)}, 'Pedido enviado: a plataforma entra no par (' + pContaNome(pConta(k)) + ') em alguns segundos');
+ };
+ $('pdet').classList.add('on');
+}
 // automático, limites e conta do par (pedido do usuário em 30/11/2026): vão para a configuração da plataforma ({par_cfg}); quem entra e sai é o PC
 async function parAppCfg(cfg, msg) {
  try { const n = await rpc('qt_comandar2', {p_token: COD, p_acao: 'config', p_alvo: 0, p_dados: {par_cfg: cfg}}); ESPERA[0] = 1; ESPERA['n0'] = n; toast(msg); }
@@ -864,7 +886,7 @@ async function parAppCfg(cfg, msg) {
 document.addEventListener('change', e => {
  const a = e.target.closest('[data-pauto]');
  if (a) { const p = ((D.pares || {}).lista || []).find(x => x.k === a.dataset.pauto) || {};
-  if (a.checked && !(p.max_lote > 0 || p.max_perda > 0)) { a.checked = false; return toast('Informe o máximo de contratos e/ou a perda máxima antes de ligar o automático'); }
+  if (a.checked && !(p.max_lote > 0 || p.max_perda > 0 || (p.um && p.stop_op > 0))) { a.checked = false; return toast('Informe o máximo de contratos e/ou a perda máxima antes de ligar o automático'); }
   const liga = () => { p.auto = a.checked; parAppCfg({k: a.dataset.pauto, auto: a.checked}, a.checked ? 'Automático ligado: o PC entra e sai sozinho neste par' : 'Automático desligado: só avisa'); parApp(); };
   if (a.checked && pConta(a.dataset.pauto) === 'mt5') { a.checked = false; return confirma('Automático na CONTA MT5', 'A plataforma vai mandar ordens DE VERDADE sozinha neste par. Ligar?', () => { a.checked = true; liga(); }); }
   return liga(); }
