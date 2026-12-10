@@ -125,7 +125,7 @@ body:has(#sa.on) #toast,body:has(#cfg.on) #toast{bottom:auto;top:calc(64px + env
    <div class="card"><div class="lbl">Resultado do dia · automações</div><div class="big" id="hDia">–</div>
     <div class="grid"><div><span class="lbl">Aberto</span><b id="hAberto">–</b></div><div><span class="lbl">Operações</span><b id="hOps">–</b></div><div><span class="lbl">Acerto</span><b id="hAcerto">–</b></div></div><div id="hAbertas"></div><div id="hFim"></div></div>
    <div class="card" id="cAtivo" style="display:none"><div class="lbl">Por ativo (hoje)</div><div id="hAtivo"></div></div>
-   <div class="card"><div class="lbl">Por automação (hoje)</div><canvas id="barras"></canvas></div>
+   <div class="card"><div class="lbl">Por automação (hoje) · fechadas</div><canvas id="barras"></canvas></div>
    <div class="card"><div class="lbl">Curva do dia</div><canvas id="curva"></canvas></div>
    <div id="hParesHoje"></div>
    <div class="card" id="cPer"><div class="lbl">Resultado por período · automações</div>
@@ -211,8 +211,7 @@ function desenha() {
  // posições abertas uma a uma (23/11/2026: uma vendida e outra comprada no mesmo preço somavam R$ 0,00 e parecia "sem operação aberta")
  const abertas = autos.filter(a => a.pos && a.pos !== 'Zerado');
  $('hAbertas').innerHTML = abertas.length ? `<div class="lbl" style="margin-top:10px">${abertas.length} posição(ões) aberta(s)</div>` + abertas.map(a => `<div class="hab"><span>${esc(a.nome)}</span><span class="lado ${/^V/.test(a.pos) ? 'V' : 'C'}">${esc(a.pos)}</span><b class="${cls(a.aberto)}">${brl(a.aberto)}</b></div>`).join('') : '';
- const fins = autos.filter(a => !a.on && a.fim).sort((a, b) => (b.dia || 0) - (a.dia || 0));
- $('hFim').innerHTML = fins.length ? `<div class="lbl" style="margin-top:10px">Encerradas hoje pelos limites (${fins.length})</div>` + fins.map(a => `<div class="hab"><span>${esc(a.nome)}</span><span class="tag ${a.fim.cor === 'verde' ? 't-meta' : a.fim.cor === 'cinza' ? 't-fimh' : 't-stop'}">${a.fim.cor === 'verde' ? '✓ Meta' : a.fim.cor === 'cinza' ? '■ Fim do horário' : '⛔ Stop'}</span><b class="${cls(a.dia)}">${brl(a.dia)}</b></div>`).join('') : '';
+ $('hFim').innerHTML = '';                                          // 10/12/2026: só as posições abertas (acima); as encerradas pelos limites ficam destacadas em "Por automação"
  $('hOps').textContent = ops.length; $('hAcerto').textContent = ops.length ? Math.round(ganhos / ops.length * 100) + '%' : '–';
  const c = D.conta, m = D.manual || {};
  $('cConta').innerHTML = `<div class="lbl">Conta e operações manuais</div>` + (c ? `<div style="margin-top:6px">MT5 ${esc(c.login)}${c.demo ? ' (demo)' : ''} · Saldo <b>${esc(c.moeda)} ${Number(c.saldo).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</b> · Patrimônio <b>${Number(c.patrimonio).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</b></div>` : '<div class="sub" style="margin-top:6px;color:var(--sub)">MT5 desconectado</div>')
@@ -271,16 +270,24 @@ function porAtivo(autos) {
  $('hAtivo').innerHTML = l.map(x => `<div class="lin-at"><b>${esc(x.r)}</b><span>${x.on}/${x.n} ligadas · ${x.ops} op.</span><span>aberto <b class="${cls(x.ab)}">${brl(x.ab)}</b></span><b class="${cls(x.dia)}">${brl(x.dia)}</b></div>`).join('');
 }
 function barras(autos) {
- const cv = $('barras'), lst = autos.filter(a => a.dia || a.ops).sort((a, b) => b.dia - a.dia);
- cv.style.height = Math.max(60, lst.length * 30 + 10) + 'px';
+ // 10/12/2026 (pedido do usuário): todas as automações do dia (ligadas, no gerente, posicionadas, encerradas ou que operaram), só o
+ // resultado FECHADO (sem o aberto); zerada = amarelo, gain = verde, loss = vermelho; stop do dia e meta do dia com faixa de destaque
+ const fech = a => Math.round(((+a.dia || 0) - (+a.aberto || 0)) * 100) / 100;
+ const cv = $('barras'), lst = autos.filter(a => a.on || a.gerente || (a.pos && a.pos !== 'Zerado') || a.fim || a.ops || fech(a)).map(a => Object.assign({}, a, {fc: fech(a)})).sort((a, b) => b.fc - a.fc || (a.nome || '').localeCompare(b.nome || ''));
+ const RH = 34; cv.style.height = Math.max(60, lst.length * RH + 8) + 'px';
  const [g, w, h] = fit(cv); g.clearRect(0, 0, w, h);
- if (!lst.length) { g.fillStyle = '#64748b'; g.font = '13px sans-serif'; g.textAlign = 'center'; g.fillText('Nenhuma automação operou hoje', w / 2, h / 2); return; }
- const mx = Math.max(...lst.map(a => Math.abs(a.dia)), 1), meio = w * .55, larg = w * .43;
- lst.forEach((a, i) => { const y = 6 + i * 30, v = a.dia, bw = Math.abs(v) / mx * (larg - 70);
-  const fim = !a.on && a.fim;                                      // limite do dia: ⛔ vermelho / ✓ verde antes do nome
-  g.fillStyle = fim ? (fim.cor === 'verde' ? '#86efac' : fim.cor === 'cinza' ? '#cbd5e1' : '#fca5a5') : '#cbd5e1'; g.font = '12px sans-serif'; g.textAlign = 'right'; g.fillText((fim ? (fim.cor === 'verde' ? '✓ ' : fim.cor === 'cinza' ? '■ ' : '⛔ ') : '') + (a.nome || '').slice(0, 26), meio - 8, y + 15);
-  g.fillStyle = v >= 0 ? '#22c55e' : '#ef4444'; g.fillRect(meio, y + 4, Math.max(2, bw), 16);
-  g.fillStyle = v >= 0 ? '#4ade80' : '#f87171'; g.textAlign = 'left'; g.fillText(brl(v), meio + Math.max(2, bw) + 6, y + 16); });
+ if (!lst.length) { g.fillStyle = '#64748b'; g.font = '13px sans-serif'; g.textAlign = 'center'; g.fillText('Nenhuma automação rodando hoje', w / 2, h / 2); return; }
+ const mx = Math.max(...lst.map(a => Math.abs(a.fc)), 1), meio = w * .55, larg = w * .43;
+ lst.forEach((a, i) => { const y = 4 + i * RH, v = a.fc, bw = Math.abs(v) / mx * (larg - 74);
+  const fim = !a.on && a.fim, stop = fim && fim.cor !== 'verde' && fim.cor !== 'cinza', meta = fim && fim.cor === 'verde';
+  const cor = Math.abs(v) < .005 ? ['#eab308', '#facc15'] : v > 0 ? ['#22c55e', '#4ade80'] : ['#ef4444', '#f87171'];
+  if (stop || meta) { g.fillStyle = stop ? 'rgba(239,68,68,.20)' : 'rgba(34,197,94,.20)'; g.beginPath(); g.roundRect ? g.roundRect(0, y, w, RH - 4, 7) : g.rect(0, y, w, RH - 4); g.fill();
+   g.fillStyle = stop ? '#ef4444' : '#22c55e'; g.fillRect(0, y, 4, RH - 4); }
+  g.font = (stop || meta ? 'bold ' : '') + '12px sans-serif'; g.textAlign = 'right';
+  g.fillStyle = stop ? '#fca5a5' : meta ? '#86efac' : Math.abs(v) < .005 ? '#fde68a' : '#cbd5e1';
+  const nome = (stop ? '⛔ STOP · ' : meta ? '✓ META · ' : '') + (a.nome || ''); g.fillText(nome.length > 30 ? nome.slice(0, 29) + '…' : nome, meio - 8, y + 19);
+  g.fillStyle = cor[0]; g.fillRect(meio, y + 7, Math.max(3, bw), 16);
+  g.fillStyle = cor[1]; g.textAlign = 'left'; g.font = (stop || meta ? 'bold ' : '') + '12px sans-serif'; g.fillText(brl(v), meio + Math.max(3, bw) + 6, y + 19); });
 }
 // ---------- resultado por período (pedido do usuário em 16/11/2026: "a curva da semana/mês") ----------
 // Os dias anteriores vêm prontos do PC (D.dias, recalculados a cada 10 min); hoje é somado das operações de hoje (D.hoje, a cada 15 s).
