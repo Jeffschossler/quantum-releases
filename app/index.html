@@ -286,8 +286,25 @@ function barras(autos) {
   g.font = (stop || meta ? 'bold ' : '') + '12px sans-serif'; g.textAlign = 'right';
   g.fillStyle = stop ? '#fca5a5' : meta ? '#86efac' : Math.abs(v) < .005 ? '#fde68a' : '#cbd5e1';
   const nome = (stop ? '⛔ STOP · ' : meta ? '✓ META · ' : '') + (a.nome || ''); g.fillText(nome.length > 30 ? nome.slice(0, 29) + '…' : nome, meio - 8, y + 19);
+  const zer = Math.abs(v) < .005, cm = zer ? barComent(a) : '';
   g.fillStyle = cor[0]; g.fillRect(meio, y + 7, Math.max(3, bw), 16);
-  g.fillStyle = cor[1]; g.textAlign = 'left'; g.font = (stop || meta ? 'bold ' : '') + '12px sans-serif'; g.fillText(brl(v), meio + Math.max(3, bw) + 6, y + 19); });
+  g.fillStyle = cor[1]; g.textAlign = 'left'; g.font = (stop || meta ? 'bold ' : '') + '12px sans-serif'; g.fillText(brl(v), meio + Math.max(3, bw) + 6, cm ? y + 14 : y + 19);
+  if (cm) { g.font = 'italic 10.5px sans-serif'; g.fillStyle = '#a8a29e'; let t = cm; const mxw = w - (meio + 9); while (t.length > 4 && g.measureText(t).width > mxw) t = t.slice(0, -2); g.fillText(t === cm ? t : t + '…', meio + 9, y + 27); } });
+}
+// comentário das zeradas (10/12/2026, pedido do usuário: "aguardando horário, aguardando sinal, algo do tipo")
+function barComent(a) {
+ const e = String(a.estado || '').toLowerCase();
+ if (a.pos && a.pos !== 'Zerado') return 'posicionada · ' + a.pos;
+ if (!a.on) return a.fim ? 'encerrada no dia' : 'desligada';
+ if (/fora do hor|hor[áa]rio de amanh/.test(e)) return 'aguardando o horário';
+ if (/virada/.test(e)) return 'aguardando a virada';
+ if (/leil/.test(e)) return 'ativo em leilão';
+ if (/^ia:|pulado/.test(e)) return 'IA pulou o sinal · aguardando';
+ if (/filtro/.test(e)) return 'filtro: aguardando o mercado';
+ if (/armando|1º fechamento|primeiro fech/.test(e)) return 'iniciando · aguardando o 1º candle';
+ if (/^aguardando/.test(e)) return 'aguardando o nível';
+ if (/^rodando/.test(e) || !e) return a.ops ? a.ops + ' op. · 0 a 0 · aguardando sinal' : 'aguardando sinal';
+ return (a.estado || '').split('(')[0].trim().slice(0, 40);
 }
 // ---------- resultado por período (pedido do usuário em 16/11/2026: "a curva da semana/mês") ----------
 // Os dias anteriores vêm prontos do PC (D.dias, recalculados a cada 10 min); hoje é somado das operações de hoje (D.hoje, a cada 15 s).
