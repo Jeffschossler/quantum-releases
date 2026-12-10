@@ -106,7 +106,8 @@ nav b{flex:1 1 0;min-width:0;text-align:center;padding:8px 0 7px;font-size:10.5p
 .cf-salvar{background:#1d4ed8;color:#fff}.cf-salvar:disabled{opacity:.45}.cf-cancel{background:#1e293b;color:var(--txt);border:1px solid #334155}
 body:has(#sa.on) #toast,body:has(#cfg.on) #toast{bottom:auto;top:calc(64px + env(safe-area-inset-top))}   /* com o painel aberto o aviso fica em cima (embaixo cobria o Enviar) */
 .b-sa{background:none;border:0;color:var(--amar);font-weight:600;padding:8px 0 0;font-size:13px;flex:none}#grSt{font-size:12px;color:var(--amar);padding:4px 14px}.b-graf{background:none;border:0;color:var(--azul);font-weight:600;padding:8px 0 0;font-size:13px;flex:none}
-#hAbertas .hab{display:flex;gap:8px;align-items:center;margin-top:6px;font-size:13px}#hAbertas .hab span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--txt)}#hAbertas .hab .lado{font-size:11px;padding:1px 6px;border-radius:6px}
+.t-ia{background:rgba(139,92,246,.22);color:#ddd6fe;border:1px solid rgba(139,92,246,.6)}.mk{display:inline-flex;margin-right:8px;vertical-align:middle}.mk input{width:18px;height:18px;accent-color:#3b82f6}
+#hFim .hab,#hAbertas .hab{display:flex;gap:8px;align-items:center;margin-top:6px;font-size:13px}#hFim .hab span:first-child,#hAbertas .hab span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--txt)}#hAbertas .hab .lado{font-size:11px;padding:1px 6px;border-radius:6px}
 </style>
 </head>
 <body>
@@ -119,9 +120,10 @@ body:has(#sa.on) #toast,body:has(#cfg.on) #toast{bottom:auto;top:calc(64px + env
  <div id="app" style="display:none">
   <div id="avisoPc"></div>
   <div class="chips conta-f" id="contaF"><b data-cf="">Todas</b><b data-cf="sim">🧪 Simulação</b><b data-cf="mt5" id="cfMt5">💰 Conta real</b></div>
+  <div class="chips conta-f" id="iaF"><b data-if="">Todas</b><b data-if="com">🧠 Com IA</b><b data-if="sem">Sem IA</b><b data-if="marc" id="ifMarc">☑ Marcadas</b></div>
   <section class="sec on" id="s-hoje">
    <div class="card"><div class="lbl">Resultado do dia · automações</div><div class="big" id="hDia">–</div>
-    <div class="grid"><div><span class="lbl">Aberto</span><b id="hAberto">–</b></div><div><span class="lbl">Operações</span><b id="hOps">–</b></div><div><span class="lbl">Acerto</span><b id="hAcerto">–</b></div></div><div id="hAbertas"></div></div>
+    <div class="grid"><div><span class="lbl">Aberto</span><b id="hAberto">–</b></div><div><span class="lbl">Operações</span><b id="hOps">–</b></div><div><span class="lbl">Acerto</span><b id="hAcerto">–</b></div></div><div id="hAbertas"></div><div id="hFim"></div></div>
    <div class="card" id="cAtivo" style="display:none"><div class="lbl">Por ativo (hoje)</div><div id="hAtivo"></div></div>
    <div class="card"><div class="lbl">Por automação (hoje)</div><canvas id="barras"></canvas></div>
    <div class="card"><div class="lbl">Curva do dia</div><canvas id="curva"></canvas></div>
@@ -177,6 +179,13 @@ async function atualiza() {
 // confusão"): vale para Hoje, Automações, Operações, resultado por período e Gráfico. '' = todas, 'sim' = Simulação, 'mt5' = conta MT5.
 let CONTA_F = ''; try { CONTA_F = localStorage.getItem('qc_conta') || ''; } catch (e) {}
 const contaOk = c => !CONTA_F || (CONTA_F === 'mt5') === (c === 'MT5' || c === 'M');
+// com/sem IA e ☑ marcadas (pedido do usuário em 09/12/2026: "selecionar as automações com e sem IA também no app"): valem na aba Hoje
+// (resultado, curva, por automação, por ativo, por período) e na lista das automações
+let IA_F = ''; try { IA_F = localStorage.getItem('qc_iaf') || ''; } catch (e) {}
+let MARC = new Set(); try { MARC = new Set(JSON.parse(localStorage.getItem('qc_marc') || '[]')); } catch (e) {}
+const temIa = a => !!(a && a.ia && a.ia.modo);
+const selOk = a => !IA_F || (IA_F === 'com' ? temIa(a) : IA_F === 'sem' ? !temIa(a) : MARC.has(a.id));
+function selIds() { if (!IA_F) return null; return new Set((D.autos || []).filter(a => contaOk(a.conta) && selOk(a)).map(a => a.id)); }
 function contaNome() { return CONTA_F === 'sim' ? 'Simulação' : CONTA_F === 'mt5' ? (D && D.conta && D.conta.demo ? 'conta MT5 demo' : 'conta real') : ''; }
 function grFiltra(d) {                                               // gráfico do ativo (todas as automações): só as da conta escolhida
  if (!d || !d.geral || !CONTA_F) return d;
@@ -192,13 +201,18 @@ function desenha() {
  (ULT.cmds || []).forEach(c => { if (ESPERA[c.alvo] && c.feito && ESPERA['n' + c.alvo] === c.n) { delete ESPERA[c.alvo]; delete ESPERA['n' + c.alvo]; toast((/^erro/.test(c.resultado || '') ? '⚠ ' : '✔ ') + (c.resultado || 'feito').replace(/^(ok|erro): /, '')); } }); (ULT.cmds || []).forEach(c => { if (ESPERA['g' + c.alvo] && c.feito && ESPERA['gn' + c.alvo] === c.n) { delete ESPERA['g' + c.alvo]; delete ESPERA['gn' + c.alvo]; toast((/^erro/.test(c.resultado || '') ? '⚠ ' : '✔ ') + (c.resultado || 'feito').replace(/^(ok|erro): /, '')); } });
  document.querySelectorAll('#contaF b').forEach(b => b.classList.toggle('on', b.dataset.cf === CONTA_F));
  $('cfMt5').textContent = D.conta && D.conta.demo ? "💰 MT5 demo" : "💰 Conta real";
- const autos = (D.autos || []).filter(a => contaOk(a.conta)), ops = (D.hoje || []).filter(o => contaOk(o.conta)).slice().sort((a, b) => a.t - b.t);
+ document.querySelectorAll('#iaF b').forEach(b => b.classList.toggle('on', b.dataset.if === IA_F));
+ $('ifMarc').textContent = `☑ Marcadas${MARC.size ? ' (' + MARC.size + ')' : ''}`;
+ const SI = selIds();
+ const autos = (D.autos || []).filter(a => contaOk(a.conta) && selOk(a)), ops = (D.hoje || []).filter(o => contaOk(o.conta) && (!SI || SI.has(o.id))).slice().sort((a, b) => a.t - b.t);
  const dia = autos.reduce((s, a) => s + (a.dia || 0), 0), aberto = autos.reduce((s, a) => s + (a.aberto || 0), 0), ganhos = ops.filter(o => o.pnl > 0).length;
  $('hDia').textContent = brl(dia); $('hDia').className = 'big ' + cls(dia);
  $('hAberto').textContent = brl(aberto); $('hAberto').className = cls(aberto);
  // posições abertas uma a uma (23/11/2026: uma vendida e outra comprada no mesmo preço somavam R$ 0,00 e parecia "sem operação aberta")
  const abertas = autos.filter(a => a.pos && a.pos !== 'Zerado');
  $('hAbertas').innerHTML = abertas.length ? `<div class="lbl" style="margin-top:10px">${abertas.length} posição(ões) aberta(s)</div>` + abertas.map(a => `<div class="hab"><span>${esc(a.nome)}</span><span class="lado ${/^V/.test(a.pos) ? 'V' : 'C'}">${esc(a.pos)}</span><b class="${cls(a.aberto)}">${brl(a.aberto)}</b></div>`).join('') : '';
+ const fins = autos.filter(a => !a.on && a.fim).sort((a, b) => (b.dia || 0) - (a.dia || 0));
+ $('hFim').innerHTML = fins.length ? `<div class="lbl" style="margin-top:10px">Encerradas hoje pelos limites (${fins.length})</div>` + fins.map(a => `<div class="hab"><span>${esc(a.nome)}</span><span class="tag ${a.fim.cor === 'verde' ? 't-meta' : a.fim.cor === 'cinza' ? 't-fimh' : 't-stop'}">${a.fim.cor === 'verde' ? '✓ Meta' : a.fim.cor === 'cinza' ? '■ Fim do horário' : '⛔ Stop'}</span><b class="${cls(a.dia)}">${brl(a.dia)}</b></div>`).join('') : '';
  $('hOps').textContent = ops.length; $('hAcerto').textContent = ops.length ? Math.round(ganhos / ops.length * 100) + '%' : '–';
  const c = D.conta, m = D.manual || {};
  $('cConta').innerHTML = `<div class="lbl">Conta e operações manuais</div>` + (c ? `<div style="margin-top:6px">MT5 ${esc(c.login)}${c.demo ? ' (demo)' : ''} · Saldo <b>${esc(c.moeda)} ${Number(c.saldo).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</b> · Patrimônio <b>${Number(c.patrimonio).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</b></div>` : '<div class="sub" style="margin-top:6px;color:var(--sub)">MT5 desconectado</div>')
@@ -209,7 +223,7 @@ function desenha() {
  // só as que estão rodando (pedido do usuário em 10/11/2026): ligadas, no gerente de risco, posicionadas ou desligadas hoje pelo limite do dia
  const rodando = a => a.on || a.gerente || (a.pos && a.pos !== 'Zerado') || a.fim;
  let todas = false; try { todas = localStorage.getItem('qc_todas') === '1'; } catch (e) {}
- const nEsc = autos.length - autos.filter(rodando).length, vis = todas ? autos : autos.filter(rodando);
+ const nEsc = autos.length - autos.filter(rodando).length, vis = (todas || IA_F === 'marc') ? autos : autos.filter(rodando);
  const ord = vis.slice().sort((a, b) => (b.on - a.on) || (a.nome || '').localeCompare(b.nome || ''));
  const barraVis = nEsc > 0 ? `<div class="filtro">${todas ? `Mostrando todas (${autos.length})` : `Só as que estão rodando · ${nEsc} parada(s) escondida(s)`}<b data-vis="1">${todas ? 'Só as rodando' : 'Mostrar todas'}</b></div>` : '';
  $('listaAutos').innerHTML = barraVis + ord.map(a => {
@@ -217,12 +231,13 @@ function desenha() {
   const fim = !a.on && a.fim ? a.fim : null;
   const est = fim ? (fim.cor === 'verde' ? '<span class="tag t-meta">✓ Meta do dia</span>' : fim.cor === 'cinza' ? '<span class="tag t-fimh">■ Encerrada no dia</span>' : '<span class="tag t-stop">⛔ Stop do dia</span>') : !a.on ? '<span class="tag t-off">■ Parada</span>' : /^rodando/i.test(a.estado) ? '<span class="tag t-run">● Rodando</span>' : `<span class="tag t-wait">${esc((a.estado || 'ligada').split('(')[0].slice(0, 40))}</span>`;
   const pend = ESPERA[a.id];
-  return `<div class="card auto${fim ? ' fim-' + fim.cor : ''}"><div><h3>${esc(a.nome)}</h3><div class="sub">${esc(a.estrategia)} · ${esc(a.sym)} ${esc(a.tf)}m</div><div style="margin-top:6px">${est}<span class="tag ${a.conta === 'MT5' ? 't-mt5' : 't-sim'}">${a.conta === 'MT5' ? 'MT5' : 'Simulação'}</span><button class="tag t-ger${a.gerente ? ' on' : ''}" data-ger="${a.id}">${ESPERA['g' + a.id] ? '⏳ ' + esc(ESPERA['g' + a.id]) : a.gerente ? '🛡 no gerente' : '🛡 fora do gerente'}</button></div>${fim ? `<div class="fimtxt">Desligada: ${esc(fim.txt)}</div>` : ''}</div>
+  const iaTag = temIa(a) ? `<span class="tag t-ia">🧠 ${a.ia.modo === 'filtrar' ? 'filtrando' + (a.ia.conf != null ? ' ≥' + String(a.ia.conf).replace('.', ',') + '%' : '') : 'observando'}</span>` : '';
+  return `<div class="card auto${fim ? ' fim-' + fim.cor : ''}"><div><h3><label class="mk"><input type="checkbox" data-mk="${a.id}"${MARC.has(a.id) ? ' checked' : ''}></label>${esc(a.nome)}</h3><div class="sub">${esc(a.estrategia)} · ${esc(a.sym)} ${esc(a.tf)}m</div><div style="margin-top:6px">${est}${iaTag}<span class="tag ${a.conta === 'MT5' ? 't-mt5' : 't-sim'}">${a.conta === 'MT5' ? 'MT5' : 'Simulação'}</span><button class="tag t-ger${a.gerente ? ' on' : ''}" data-ger="${a.id}">${ESPERA['g' + a.id] ? '⏳ ' + esc(ESPERA['g' + a.id]) : a.gerente ? '🛡 no gerente' : '🛡 fora do gerente'}</button></div>${fim ? `<div class="fimtxt">Desligada: ${esc(fim.txt)}</div>` : ''}</div>
    <div class="vals">Dia<b class="${cls(a.dia)}">${brl(a.dia)}</b>${a.pos && a.pos !== 'Zerado' ? `${esc(a.pos)} · <span class="${cls(a.aberto)}">${brl(a.aberto)}</span>` : 'Zerada'}<br>${a.ops} op.</div>
    <div class="bts">${pend ? `<button disabled>⏳ ${esc(pend)}</button>` : (a.on ? `<button class="b-pausa" data-p="${a.id}">⏸ Pausar</button>` : `<button class="b-liga" data-l="${a.id}">▶ Ligar</button>`)
     + (pend ? '' : `<button class="b-enc" data-e="${a.id}" ${a.on || (a.pos && a.pos !== 'Zerado') ? '' : 'disabled'}>⛔ Encerrar</button>`)}</div>
    <div style="grid-column:1/3;display:flex;gap:16px;flex-wrap:wrap"><button class="b-cfg" data-cfg="${a.id}" title="Ver e ajustar a configuração">⚙ Configuração</button><button class="b-graf" data-g="${a.id}">📈 Gráfico</button>${a.trade ? `<button class="b-sa" data-sa="${a.id}">🎯 Stop e alvo</button>` : ''}<button class="b-ops" data-o="${a.id}">📋 Operações de hoje (${(D.hoje || []).filter(o => o.id === a.id).length}) ›</button></div></div>`;
- }).join('') + (!autos.length ? `<div class="card vazio">Nenhuma automação ${CONTA_F ? 'na ' + contaNome() : 'configurada na plataforma'}.</div>` : !ord.length ? '<div class="card vazio">Nenhuma automação rodando agora. Toque em "Mostrar todas" para ligar uma.</div>' : '');
+ }).join('') + (!autos.length ? `<div class="card vazio">${IA_F === 'marc' ? 'Nenhuma automação marcada: toque em "Todas" e marque a caixinha ao lado do nome das que quiser.' : IA_F === 'com' ? 'Nenhuma automação com IA.' : IA_F === 'sem' ? 'Nenhuma automação sem IA.' : 'Nenhuma automação ' + (CONTA_F ? 'na ' + contaNome() : 'configurada na plataforma') + '.'}</div>` : !ord.length ? '<div class="card vazio">Nenhuma automação rodando agora. Toque em "Mostrar todas" para ligar uma.</div>' : '');
  $('bTodas').disabled = !(D.autos || []).some(a => a.on);
  $('bTodas').textContent = CONTA_F ? '⏸ Pausar todas as automações (Simulação e MT5)' : '⏸ Pausar todas as automações';
  // operações
@@ -280,9 +295,10 @@ function periodo() {
  else if (PER === 'semana' || PER === 'desde') ini.setDate(ini.getDate() - ((ini.getDay() + 6) % 7)); else if (PER === 'mes') ini.setDate(1); else ini.setDate(ini.getDate() - (+PER - 1));
  const de = iso(ini), dias = new Map();
  const cmap = Object.assign({}, D.contas || {}); (D.autos || []).forEach(a => { if (cmap[a.id] == null) cmap[a.id] = a.conta; });
- const so = x => { if (!CONTA_F) return x; const y = {}; Object.entries(x).forEach(([id, v]) => { if (contaOk(cmap[id])) y[id] = v; }); return Object.keys(y).length ? y : null; };
+ const SI = selIds();
+ const so = x => { if (!CONTA_F && !SI) return x; const y = {}; Object.entries(x).forEach(([id, v]) => { if (contaOk(cmap[id]) && (!SI || SI.has(+id))) y[id] = v; }); return Object.keys(y).length ? y : null; };
  (D.dias || []).forEach(([d, x]) => { const y = d >= de && d < hj && so(x); if (y) dias.set(d, y); });
- const h = {}; (D.hoje || []).filter(o => contaOk(o.conta)).forEach(o => { const x = h[o.id] || (h[o.id] = [0, 0, 0]); x[0] += o.pnl; x[1]++; x[2] += o.pnl > 0; }); if (Object.keys(h).length) dias.set(hj, h);
+ const h = {}; (D.hoje || []).filter(o => contaOk(o.conta) && (!SI || SI.has(o.id))).forEach(o => { const x = h[o.id] || (h[o.id] = [0, 0, 0]); x[0] += o.pnl; x[1]++; x[2] += o.pnl > 0; }); if (Object.keys(h).length) dias.set(hj, h);
  const nomes = Object.assign({}, D.nomes || {}); (D.autos || []).forEach(a => nomes[a.id] = a.nome); (D.hoje || []).forEach(o => nomes[o.id] = nomes[o.id] || o.nome);
  const lst = [...dias.keys()].sort(), porDia = lst.map(d => [d, Object.values(dias.get(d)).reduce((s, v) => s + v[0], 0)]), pa = {};
  let ops = 0, gan = 0; lst.forEach(d => Object.entries(dias.get(d)).forEach(([id, v]) => { const x = pa[id] || (pa[id] = [0, 0, 0, 0, 0]); x[0] += v[0]; x[1] += v[1]; x[2] += v[2]; x[3]++; x[4] += v[0] > 0; ops += v[1]; gan += v[2]; }));
@@ -412,6 +428,10 @@ async function pede(acao, alvo, rot) {
 document.addEventListener('click', e => {
  const cf = e.target.closest('[data-cf]');
  if (cf) { CONTA_F = cf.dataset.cf; try { localStorage.setItem('qc_conta', CONTA_F); } catch (x) {} FILTRO = null; if (D) desenha(); return; }
+ const iff = e.target.closest('[data-if]');
+ if (iff) { IA_F = iff.dataset.if; try { localStorage.setItem('qc_iaf', IA_F); } catch (x) {} FILTRO = null; if (D) desenha(); return; }
+ const mk = e.target.closest('[data-mk]');
+ if (mk) { const id = +mk.dataset.mk; if (mk.checked) MARC.add(id); else MARC.delete(id); try { localStorage.setItem('qc_marc', JSON.stringify([...MARC])); } catch (x) {} if (D) desenha(); return; }
  const t = e.target.closest('[data-p],[data-e],[data-s],[data-l],[data-o],[data-f],[data-g],[data-vis],[data-per],[data-ga],[data-sa],[data-cfg],[data-ger]'); if (!t) return;
  const a = (D && D.autos || []).find(x => String(x.id) === (t.dataset.p || t.dataset.e || t.dataset.l || t.dataset.o || t.dataset.g));
  const vai = s => document.querySelector(`nav b[data-s=${s}]`).click();
