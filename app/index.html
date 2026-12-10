@@ -273,7 +273,7 @@ function barras(autos) {
  // 10/12/2026 (pedido do usuário): todas as automações do dia (ligadas, no gerente, posicionadas, encerradas ou que operaram), só o
  // resultado FECHADO (sem o aberto); zerada = amarelo, gain = verde, loss = vermelho; stop do dia e meta do dia com faixa de destaque
  const fech = a => Math.round(((+a.dia || 0) - (+a.aberto || 0)) * 100) / 100;
- const cv = $('barras'), lst = autos.filter(a => a.on || a.gerente || (a.pos && a.pos !== 'Zerado') || a.fim || a.ops || fech(a)).map(a => Object.assign({}, a, {fc: fech(a)})).sort((a, b) => b.fc - a.fc || (a.nome || '').localeCompare(b.nome || ''));
+ const cv = $('barras'), lst = autos.filter(a => a.on || a.gerente || (a.pos && a.pos !== 'Zerado') || a.fim || a.ops || fech(a)).map(a => Object.assign({}, a, {fc: fech(a)})).sort((a, b) => ((Math.abs(a.fc) < .005) - (Math.abs(b.fc) < .005)) || b.fc - a.fc || (a.nome || '').localeCompare(b.nome || ''));   // zeradas embaixo
  const RH = 34; cv.style.height = Math.max(60, lst.length * RH + 8) + 'px';
  const [g, w, h] = fit(cv); g.clearRect(0, 0, w, h);
  if (!lst.length) { g.fillStyle = '#64748b'; g.font = '13px sans-serif'; g.textAlign = 'center'; g.fillText('Nenhuma automação rodando hoje', w / 2, h / 2); return; }
