@@ -121,9 +121,11 @@ body:has(#sa.on) #toast,body:has(#cfg.on) #toast{bottom:auto;top:calc(64px + env
   <div id="avisoPc"></div>
   <div class="chips conta-f" id="contaF"><b data-cf="">Todas</b><b data-cf="sim">🧪 Simulação</b><b data-cf="mt5" id="cfMt5">💰 Conta real</b></div>
   <div class="chips conta-f" id="iaF"><b data-if="">Todas</b><b data-if="com">🧠 Com IA</b><b data-if="sem">Sem IA</b><b data-if="marc" id="ifMarc">☑ Marcadas</b></div>
+  <div class="chips conta-f" id="gerF" style="display:none"><b data-gf="">No gerente e fora</b><b data-gf="com">🛡 No gerente</b><b data-gf="sem">Fora do gerente</b></div>
   <section class="sec on" id="s-hoje">
    <div class="card"><div class="lbl">Resultado do dia · automações</div><div class="big" id="hDia">–</div>
     <div class="grid"><div><span class="lbl">Aberto</span><b id="hAberto">–</b></div><div><span class="lbl">Operações</span><b id="hOps">–</b></div><div><span class="lbl">Acerto</span><b id="hAcerto">–</b></div></div><div id="hAbertas"></div><div id="hFim"></div></div>
+   <div class="card" id="cGrupo" style="display:none"><div class="lbl">Por grupo (hoje) · toque para ver só o grupo</div><div id="hGrupo"></div></div>
    <div class="card" id="cAtivo" style="display:none"><div class="lbl">Por ativo (hoje)</div><div id="hAtivo"></div></div>
    <div class="card"><div class="lbl">Por automação (hoje) · fechadas</div><canvas id="barras"></canvas></div>
    <div class="card"><div class="lbl">Curva do dia</div><canvas id="curva"></canvas></div>
@@ -184,8 +186,29 @@ const contaOk = c => !CONTA_F || (CONTA_F === 'mt5') === (c === 'MT5' || c === '
 let IA_F = ''; try { IA_F = localStorage.getItem('qc_iaf') || ''; } catch (e) {}
 let MARC = new Set(); try { MARC = new Set(JSON.parse(localStorage.getItem('qc_marc') || '[]')); } catch (e) {}
 const temIa = a => !!(a && a.ia && a.ia.modo);
-const selOk = a => !IA_F || (IA_F === 'com' ? temIa(a) : IA_F === 'sem' ? !temIa(a) : MARC.has(a.id));
-function selIds() { if (!IA_F) return null; return new Set((D.autos || []).filter(a => contaOk(a.conta) && selOk(a)).map(a => a.id)); }
+// no gerente × fora (pedido do usuário em 28/12/2026): só aparece para quem usa as duas coisas; com/sem IA idem
+let GER_F = ''; try { GER_F = localStorage.getItem('qc_gerf') || ''; } catch (e) {}
+const noGer = a => !!(a && a.gerente);
+const daConta = () => ((D && D.autos) || []).filter(a => contaOk(a.conta));
+const usaIa = () => { const L = daConta(); return L.some(temIa) && L.some(a => !temIa(a)); };
+const usaGer = () => { const L = daConta(); return L.some(noGer) && L.some(a => !noGer(a)); };
+const iaF = () => (IA_F === 'com' || IA_F === 'sem') && !usaIa() ? '' : IA_F, gerF = () => usaGer() ? GER_F : '';
+const selOk = a => { const f = iaF(), g = gerF();
+ if (f && !(f === 'com' ? temIa(a) : f === 'sem' ? !temIa(a) : MARC.has(a.id))) return false;
+ return !g || (g === 'com' ? noGer(a) : !noGer(a)); };
+function porGrupo() {
+ const ui = usaIa(), ug = usaGer(), box = $('cGrupo');
+ if (!ui && !ug) { box.style.display = 'none'; return; }
+ const g = {};
+ daConta().forEach(a => { const ia = ui ? (temIa(a) ? 1 : 0) : -1, ge = ug ? (noGer(a) ? 1 : 0) : -1, k = ia + '|' + ge;
+  const x = g[k] || (g[k] = {k, ia, ge, n: 0, on: 0, ops: 0, ab: 0, dia: 0}); x.n++; if (a.on) x.on++; x.ops += +a.ops || 0; x.ab += +a.aberto || 0; x.dia += +a.dia || 0; });
+ const l = Object.values(g).sort((a, b) => (b.ia - a.ia) || (b.ge - a.ge));
+ box.style.display = l.length > 1 ? '' : 'none';
+ const nome = x => [x.ia === 1 ? '🧠 Com IA' : x.ia === 0 ? 'Sem IA' : '', x.ge === 1 ? '🛡 no gerente' : x.ge === 0 ? 'fora do gerente' : ''].filter(Boolean).join(' · ');
+ const sel = x => (iaF() || gerF()) && (x.ia < 0 || iaF() === (x.ia ? 'com' : 'sem')) && (x.ge < 0 || gerF() === (x.ge ? 'com' : 'sem'));
+ $('hGrupo').innerHTML = l.map(x => `<div data-gp="${x.k}" style="cursor:pointer;padding:8px 6px;border-top:1px solid #1e293b${sel(x) ? ';background:#1e3a5f;border-radius:8px' : ''}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${nome(x)}</b><b class="${cls(x.dia)}">${brl(x.dia)}</b></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">${x.on}/${x.n} ligadas · ${x.ops} op. · aberto <b class="${cls(x.ab)}">${brl(x.ab)}</b></div></div>`).join('');
+}
+function selIds() { if (!iaF() && !gerF()) return null; return new Set((D.autos || []).filter(a => contaOk(a.conta) && selOk(a)).map(a => a.id)); }
 function contaNome() { return CONTA_F === 'sim' ? 'Simulação' : CONTA_F === 'mt5' ? (D && D.conta && D.conta.demo ? 'conta MT5 demo' : 'conta real') : ''; }
 function grFiltra(d) {                                               // gráfico do ativo (todas as automações): só as da conta escolhida
  if (!d || !d.geral || !CONTA_F) return d;
@@ -201,7 +224,8 @@ function desenha() {
  (ULT.cmds || []).forEach(c => { if (ESPERA[c.alvo] && c.feito && ESPERA['n' + c.alvo] === c.n) { delete ESPERA[c.alvo]; delete ESPERA['n' + c.alvo]; toast((/^erro/.test(c.resultado || '') ? '⚠ ' : '✔ ') + (c.resultado || 'feito').replace(/^(ok|erro): /, '')); } }); (ULT.cmds || []).forEach(c => { if (ESPERA['g' + c.alvo] && c.feito && ESPERA['gn' + c.alvo] === c.n) { delete ESPERA['g' + c.alvo]; delete ESPERA['gn' + c.alvo]; toast((/^erro/.test(c.resultado || '') ? '⚠ ' : '✔ ') + (c.resultado || 'feito').replace(/^(ok|erro): /, '')); } });
  document.querySelectorAll('#contaF b').forEach(b => b.classList.toggle('on', b.dataset.cf === CONTA_F));
  $('cfMt5').textContent = D.conta && D.conta.demo ? "💰 MT5 demo" : "💰 Conta real";
- document.querySelectorAll('#iaF b').forEach(b => b.classList.toggle('on', b.dataset.if === IA_F));
+ document.querySelectorAll('#iaF b').forEach(b => { b.classList.toggle('on', b.dataset.if === iaF()); if (b.dataset.if === 'com' || b.dataset.if === 'sem') b.style.display = usaIa() ? '' : 'none'; });
+ $('gerF').style.display = usaGer() ? 'flex' : 'none'; document.querySelectorAll('#gerF b').forEach(b => b.classList.toggle('on', b.dataset.gf === gerF()));
  $('ifMarc').textContent = `☑ Marcadas${MARC.size ? ' (' + MARC.size + ')' : ''}`;
  const SI = selIds();
  const autos = (D.autos || []).filter(a => contaOk(a.conta) && selOk(a)), ops = (D.hoje || []).filter(o => contaOk(o.conta) && (!SI || SI.has(o.id))).slice().sort((a, b) => a.t - b.t);
@@ -216,7 +240,7 @@ function desenha() {
  const c = D.conta, m = D.manual || {};
  $('cConta').innerHTML = `<div class="lbl">Conta e operações manuais</div>` + (c ? `<div style="margin-top:6px">MT5 ${esc(c.login)}${c.demo ? ' (demo)' : ''} · Saldo <b>${esc(c.moeda)} ${Number(c.saldo).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</b> · Patrimônio <b>${Number(c.patrimonio).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</b></div>` : '<div class="sub" style="margin-top:6px;color:var(--sub)">MT5 desconectado</div>')
   + `<div style="margin-top:6px">Manual hoje: Simulação <b class="${cls(m.sim)}">${brl(m.sim || 0)}</b>${m.mt5 != null ? ` · MT5 <b class="${cls(m.mt5)}">${brl(m.mt5)}</b>` : ''}</div>`;
- curva(ops); barras(autos); porAtivo(autos); periodo(); grafAtivos(); saAtualiza();
+ curva(ops); barras(autos); porGrupo(); porAtivo(autos); periodo(); grafAtivos(); saAtualiza();
  if (GR.a && GR.a.id > 0) { const x = autos.find(y => y.id === GR.a.id); $('grSa').style.display = x && x.trade ? '' : 'none'; }
  // automações
  // só as que estão rodando (pedido do usuário em 10/11/2026): ligadas, no gerente de risco, posicionadas ou desligadas hoje pelo limite do dia
@@ -454,6 +478,13 @@ document.addEventListener('click', e => {
  if (cf) { CONTA_F = cf.dataset.cf; try { localStorage.setItem('qc_conta', CONTA_F); } catch (x) {} FILTRO = null; if (D) desenha(); return; }
  const iff = e.target.closest('[data-if]');
  if (iff) { IA_F = iff.dataset.if; try { localStorage.setItem('qc_iaf', IA_F); } catch (x) {} FILTRO = null; if (D) desenha(); return; }
+ const gf = e.target.closest('[data-gf]');
+ if (gf) { GER_F = gf.dataset.gf; try { localStorage.setItem('qc_gerf', GER_F); } catch (x) {} FILTRO = null; if (D) desenha(); return; }
+ const gp = e.target.closest('[data-gp]');
+ if (gp) { const [i, g] = gp.dataset.gp.split('|').map(Number), vi = i === 1 ? 'com' : i === 0 ? 'sem' : '', vg = g === 1 ? 'com' : g === 0 ? 'sem' : '';
+  const mesmo = (i < 0 || iaF() === vi) && (g < 0 || gerF() === vg);
+  if (i >= 0) IA_F = mesmo ? '' : vi; if (g >= 0) GER_F = mesmo ? '' : vg;
+  try { localStorage.setItem('qc_iaf', IA_F); localStorage.setItem('qc_gerf', GER_F); } catch (x) {} FILTRO = null; if (D) desenha(); return; }
  const mk = e.target.closest('[data-mk]');
  if (mk) { const id = +mk.dataset.mk; if (mk.checked) MARC.add(id); else MARC.delete(id); try { localStorage.setItem('qc_marc', JSON.stringify([...MARC])); } catch (x) {} if (D) desenha(); return; }
  const t = e.target.closest('[data-p],[data-e],[data-s],[data-l],[data-o],[data-f],[data-g],[data-vis],[data-per],[data-ga],[data-sa],[data-cfg],[data-ger]'); if (!t) return;
