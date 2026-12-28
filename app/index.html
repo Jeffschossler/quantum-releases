@@ -120,12 +120,15 @@ body:has(#sa.on) #toast,body:has(#cfg.on) #toast{bottom:auto;top:calc(64px + env
  <div id="app" style="display:none">
   <div id="avisoPc"></div>
   <div class="chips conta-f" id="contaF"><b data-cf="">Todas</b><b data-cf="sim">🧪 Simulação</b><b data-cf="mt5" id="cfMt5">💰 Conta real</b></div>
+  <div id="filtBar" style="display:flex;align-items:center;gap:8px;margin:2px 0 8px"><span id="filtTxt" style="flex:1;font-size:13px;color:var(--sub)"></span><b id="filtBt" style="background:#0d1526;border:1px solid var(--borda);border-radius:99px;padding:5px 12px;font-size:13px;color:var(--sub);cursor:pointer">▾ Filtrar</b></div>
+  <div id="filtBox" style="display:none">
   <div class="chips conta-f" id="iaF"><b data-if="">Todas</b><b data-if="com">🧠 Com IA</b><b data-if="sem">Sem IA</b><b data-if="marc" id="ifMarc">☑ Marcadas</b></div>
   <div class="chips conta-f" id="gerF" style="display:none"><b data-gf="">No gerente e fora</b><b data-gf="com">🛡 No gerente</b><b data-gf="sem">Fora do gerente</b></div>
+  </div>
   <section class="sec on" id="s-hoje">
    <div class="card"><div class="lbl">Resultado do dia · automações</div><div class="big" id="hDia">–</div>
     <div class="grid"><div><span class="lbl">Aberto</span><b id="hAberto">–</b></div><div><span class="lbl">Operações</span><b id="hOps">–</b></div><div><span class="lbl">Acerto</span><b id="hAcerto">–</b></div></div><div id="hAbertas"></div><div id="hFim"></div></div>
-   <div class="card" id="cGrupo" style="display:none"><div class="lbl">Por grupo (hoje) · toque para ver só o grupo</div><div id="hGrupo"></div></div>
+   <div class="card" id="cGrupo" style="display:none"><div class="lbl" id="gTg" style="cursor:pointer"></div><div id="hGrupo"></div></div>
    <div class="card" id="cAtivo" style="display:none"><div class="lbl">Por ativo (hoje)</div><div id="hAtivo"></div></div>
    <div class="card"><div class="lbl">Por automação (hoje) · fechadas</div><canvas id="barras"></canvas></div>
    <div class="card"><div class="lbl">Curva do dia</div><canvas id="curva"></canvas></div>
@@ -196,6 +199,14 @@ const iaF = () => (IA_F === 'com' || IA_F === 'sem') && !usaIa() ? '' : IA_F, ge
 const selOk = a => { const f = iaF(), g = gerF();
  if (f && !(f === 'com' ? temIa(a) : f === 'sem' ? !temIa(a) : MARC.has(a.id))) return false;
  return !g || (g === 'com' ? noGer(a) : !noGer(a)); };
+let FILT_AB = false, GRP_AB = false; try { FILT_AB = localStorage.getItem('qc_filt_ab') === '1'; GRP_AB = localStorage.getItem('qc_grp_ab') === '1'; } catch (e) {}
+function filtTopo() {                                                 // filtros escondidos: só abrem quando o usuário toca em "Filtrar"
+ const f = iaF(), g = gerF(), p = [];
+ if (f === 'com') p.push('🧠 Com IA'); else if (f === 'sem') p.push('Sem IA'); else if (f === 'marc') p.push('☑ Marcadas (' + MARC.size + ')');
+ if (g === 'com') p.push('🛡 No gerente'); else if (g === 'sem') p.push('Fora do gerente');
+ $('filtTxt').innerHTML = p.length ? `Mostrando: <b style="color:#e0f2fe">${p.join(' · ')}</b> <b data-fclr style="cursor:pointer;color:#f87171;margin-left:4px">✕</b>` : 'Mostrando: todas';
+ $('filtBt').textContent = FILT_AB ? '▴ Fechar' : '▾ Filtrar'; $('filtBox').style.display = FILT_AB ? '' : 'none';
+}
 function porGrupo() {
  const ui = usaIa(), ug = usaGer(), box = $('cGrupo');
  if (!ui && !ug) { box.style.display = 'none'; return; }
@@ -204,9 +215,13 @@ function porGrupo() {
   const x = g[k] || (g[k] = {k, ia, ge, n: 0, on: 0, ops: 0, ab: 0, dia: 0}); x.n++; if (a.on) x.on++; x.ops += +a.ops || 0; x.ab += +a.aberto || 0; x.dia += +a.dia || 0; });
  const l = Object.values(g).sort((a, b) => (b.ia - a.ia) || (b.ge - a.ge));
  box.style.display = l.length > 1 ? '' : 'none';
+ const filtrado = !!(iaF() || gerF()) && iaF() !== 'marc';
  const nome = x => [x.ia === 1 ? '🧠 Com IA' : x.ia === 0 ? 'Sem IA' : '', x.ge === 1 ? '🛡 no gerente' : x.ge === 0 ? 'fora do gerente' : ''].filter(Boolean).join(' · ');
- const sel = x => (iaF() || gerF()) && (x.ia < 0 || iaF() === (x.ia ? 'com' : 'sem')) && (x.ge < 0 || gerF() === (x.ge ? 'com' : 'sem'));
- $('hGrupo').innerHTML = l.map(x => `<div data-gp="${x.k}" style="cursor:pointer;padding:8px 6px;border-top:1px solid #1e293b${sel(x) ? ';background:#1e3a5f;border-radius:8px' : ''}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${nome(x)}</b><b class="${cls(x.dia)}">${brl(x.dia)}</b></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">${x.on}/${x.n} ligadas · ${x.ops} op. · aberto <b class="${cls(x.ab)}">${brl(x.ab)}</b></div></div>`).join('');
+ const sel = x => (iaF() || gerF()) && (x.ia < 0 || !iaF() || iaF() === (x.ia ? 'com' : 'sem')) && (x.ge < 0 || !gerF() || gerF() === (x.ge ? 'com' : 'sem'));
+ const vis = filtrado ? l.filter(sel) : l;
+ $('gTg').textContent = (GRP_AB ? '▾ ' : '▸ ') + 'Por grupo (hoje)' + (GRP_AB ? (filtrado ? ' · só o escolhido' : ' · toque para ver só o grupo') : ' · toque para abrir');
+ $('hGrupo').style.display = GRP_AB ? '' : 'none';
+ $('hGrupo').innerHTML = vis.map(x => `<div data-gp="${x.k}" style="cursor:pointer;padding:8px 6px;border-top:1px solid #1e293b${sel(x) ? ';background:#1e3a5f;border-radius:8px' : ''}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${nome(x)}</b><b class="${cls(x.dia)}">${brl(x.dia)}</b></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">${x.on}/${x.n} ligadas · ${x.ops} op. · aberto <b class="${cls(x.ab)}">${brl(x.ab)}</b></div></div>`).join('');
 }
 function selIds() { if (!iaF() && !gerF()) return null; return new Set((D.autos || []).filter(a => contaOk(a.conta) && selOk(a)).map(a => a.id)); }
 function contaNome() { return CONTA_F === 'sim' ? 'Simulação' : CONTA_F === 'mt5' ? (D && D.conta && D.conta.demo ? 'conta MT5 demo' : 'conta real') : ''; }
@@ -225,7 +240,7 @@ function desenha() {
  document.querySelectorAll('#contaF b').forEach(b => b.classList.toggle('on', b.dataset.cf === CONTA_F));
  $('cfMt5').textContent = D.conta && D.conta.demo ? "💰 MT5 demo" : "💰 Conta real";
  document.querySelectorAll('#iaF b').forEach(b => { b.classList.toggle('on', b.dataset.if === iaF()); if (b.dataset.if === 'com' || b.dataset.if === 'sem') b.style.display = usaIa() ? '' : 'none'; });
- $('gerF').style.display = usaGer() ? 'flex' : 'none'; document.querySelectorAll('#gerF b').forEach(b => b.classList.toggle('on', b.dataset.gf === gerF()));
+ $('gerF').style.display = usaGer() ? 'flex' : 'none'; filtTopo(); document.querySelectorAll('#gerF b').forEach(b => b.classList.toggle('on', b.dataset.gf === gerF()));
  $('ifMarc').textContent = `☑ Marcadas${MARC.size ? ' (' + MARC.size + ')' : ''}`;
  const SI = selIds();
  const autos = (D.autos || []).filter(a => contaOk(a.conta) && selOk(a)), ops = (D.hoje || []).filter(o => contaOk(o.conta) && (!SI || SI.has(o.id))).slice().sort((a, b) => a.t - b.t);
@@ -478,6 +493,9 @@ document.addEventListener('click', e => {
  if (cf) { CONTA_F = cf.dataset.cf; try { localStorage.setItem('qc_conta', CONTA_F); } catch (x) {} FILTRO = null; if (D) desenha(); return; }
  const iff = e.target.closest('[data-if]');
  if (iff) { IA_F = iff.dataset.if; try { localStorage.setItem('qc_iaf', IA_F); } catch (x) {} FILTRO = null; if (D) desenha(); return; }
+ if (e.target.closest('#filtBt')) { FILT_AB = !FILT_AB; try { localStorage.setItem('qc_filt_ab', FILT_AB ? '1' : '0'); } catch (x) {} filtTopo(); return; }
+ if (e.target.closest('[data-fclr]')) { IA_F = ''; GER_F = ''; try { localStorage.setItem('qc_iaf', ''); localStorage.setItem('qc_gerf', ''); } catch (x) {} FILTRO = null; if (D) desenha(); return; }
+ if (e.target.closest('#gTg')) { GRP_AB = !GRP_AB; try { localStorage.setItem('qc_grp_ab', GRP_AB ? '1' : '0'); } catch (x) {} if (D) porGrupo(); return; }
  const gf = e.target.closest('[data-gf]');
  if (gf) { GER_F = gf.dataset.gf; try { localStorage.setItem('qc_gerf', GER_F); } catch (x) {} FILTRO = null; if (D) desenha(); return; }
  const gp = e.target.closest('[data-gp]');
